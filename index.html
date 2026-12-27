@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BuildConnect UK</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -37,6 +38,7 @@ textarea{min-height:110px}
 footer{text-align:center;padding:25px;color:#657185}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -68,10 +70,12 @@ footer{text-align:center;padding:25px;color:#657185}
 <button class="green" onclick="showPage('work')">Find Work</button>
 </div>
 </div>
+
 <div class="card">
 <h3>For customers</h3>
 <p>Post your construction job and receive offers from tradespeople.</p>
 </div>
+
 <div class="card">
 <h3>For tradespeople</h3>
 <p>Find jobs and send your offer directly.</p>
@@ -80,49 +84,71 @@ footer{text-align:center;padding:25px;color:#657185}
 
 <section id="login">
 <h2>Login</h2>
+
 <input id="loginEmail" type="email" placeholder="Email">
 <input id="loginPassword" type="password" placeholder="Password">
+
 <div class="actions">
 <button class="green" onclick="signIn()">Login</button>
 <button class="gray" onclick="forgotPassword()">Forgot Password?</button>
 </div>
+
 <p>New to BuildConnect UK?</p>
 <button onclick="showPage('register')">Create Account</button>
 </section>
 
 <section id="register">
 <h2>Create Account</h2>
+
 <input id="registerEmail" type="email" placeholder="Email">
 <input id="registerPassword" type="password" placeholder="Password (minimum 6 characters)">
+
 <button class="green" onclick="register()">Register</button>
 </section>
 
 <section id="reset">
 <h2>Reset Password</h2>
+
 <div class="card">
+
 <p>Enter your new password below.</p>
+
 <form id="resetForm">
+
 <input id="newPassword" type="password" minlength="6" placeholder="New password" required>
+
 <input id="confirmPassword" type="password" minlength="6" placeholder="Confirm new password" required>
+
 <button class="green" type="submit">Save New Password</button>
+
 </form>
+
 </div>
 </section>
 
 <section id="work">
 <h2>Find Work</h2>
+
 <input id="searchJobs" placeholder="Search jobs or location" oninput="renderJobs()">
+
 <div id="jobsList"></div>
 </section>
 
 <section id="post">
 <h2>Post a Job</h2>
+
 <form id="postForm">
+
 <input id="jobTitle" placeholder="Job title" required>
+
 <textarea id="jobDescription" placeholder="Describe your job" required></textarea>
+
 <input id="jobLocation" placeholder="Location / postcode" required>
+
 <input id="jobBudget" placeholder="Budget (£)">
+
 <button class="green" type="submit">Publish Job</button>
+
 </form>
 </section>
 
@@ -133,27 +159,39 @@ footer{text-align:center;padding:25px;color:#657185}
 
 <section id="edit">
 <h2>Edit Job</h2>
+
 <form id="editForm">
+
 <input id="editTitle" required>
+
 <textarea id="editDescription" required></textarea>
+
 <input id="editLocation" required>
+
 <input id="editBudget" placeholder="Budget (£)">
+
 <div class="actions">
 <button class="green" type="submit">Save Changes</button>
 <button type="button" class="gray" onclick="showPage('mine')">Cancel</button>
 </div>
+
 </form>
 </section>
 
 <section id="apply">
 <h2>Apply for a Job</h2>
+
 <div id="applyJobInfo" class="notice"></div>
+
 <form id="applyForm">
+
 <textarea id="applyMessage" placeholder="Hello, I am interested in this job. I have experience and would be happy to discuss the work and provide a quote." required></textarea>
+
 <div class="actions">
 <button type="submit" class="green">Send Offer</button>
 <button type="button" class="gray" onclick="showPage('work')">Cancel</button>
 </div>
+
 </form>
 </section>
 
@@ -169,15 +207,25 @@ footer{text-align:center;padding:25px;color:#657185}
 
 <section id="profile">
 <h2>My Profile</h2>
+
 <form id="profileForm">
+
 <input id="fullName" placeholder="Full name">
+
 <input id="businessName" placeholder="Business name">
+
 <input id="trade" placeholder="Trade">
+
 <input id="phone" type="tel" placeholder="Phone number">
+
 <input id="profileLocation" placeholder="Location">
+
 <input id="experience" type="number" min="0" placeholder="Years of experience">
+
 <textarea id="bio" placeholder="About your experience"></textarea>
+
 <button class="green" type="submit">Save Profile</button>
+
 </form>
 </section>
 
@@ -186,517 +234,1248 @@ footer{text-align:center;padding:25px;color:#657185}
 <footer>© BuildConnect UK</footer>
 
 <script>
-const db=window.supabase.createClient(
+
+/* PASSWORD RECOVERY LINK */
+
+const initialHash =
+new URLSearchParams(window.location.hash.slice(1));
+
+const initialQuery =
+new URLSearchParams(window.location.search);
+
+const recoveryLink =
+initialHash.get('type') === 'recovery' ||
+initialQuery.get('type') === 'recovery';
+
+const recoveryError =
+initialHash.get('error_description') ||
+initialQuery.get('error_description');
+
+
+/* SUPABASE */
+
+const db = window.supabase.createClient(
 'https://ecjssjrjhhykhkshmbyf.supabase.co',
 'sb_publishable_3sVdGP9coiKUpvHtqP0nxw_PHiR2kMD'
 );
 
-const el=id=>document.getElementById(id);
-let user=null;
-let allJobs=[];
-let selectedJob=null;
-let editingJob=null;
-let recoveryMode=false;
+const el = id => document.getElementById(id);
+
+let user = null;
+let allJobs = [];
+let selectedJob = null;
+let editingJob = null;
+let recoveryMode = false;
+
+
+/* PAGE NAVIGATION */
 
 function showPage(page){
-document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+
+document.querySelectorAll('section').forEach(
+s => s.classList.remove('active')
+);
+
 el(page).classList.add('active');
+
 window.scrollTo(0,0);
 
-if(page==='work') loadJobs();
+if(page === 'work'){
+loadJobs();
+}
 
-if(['mine','applications','offers','profile','post'].includes(page)&&!user){
+if(
+['mine','applications','offers','profile','post'].includes(page)
+&& !user
+){
 showPage('login');
 alert('Please login first.');
 return;
 }
 
-if(page==='mine') loadMyJobs();
-if(page==='applications') loadApplications();
-if(page==='offers') loadOffers();
-if(page==='profile') loadProfile();
+if(page === 'mine') loadMyJobs();
+
+if(page === 'applications') loadApplications();
+
+if(page === 'offers') loadOffers();
+
+if(page === 'profile') loadProfile();
+
 }
+
+
+/* ACCOUNT STATUS */
 
 function updateAccount(){
-el('accountStatus').textContent=user?'Logged in: '+user.email:'Not logged in';
-el('loginButton').style.display=user?'none':'inline-block';
-el('logoutButton').style.display=user?'inline-block':'none';
+
+el('accountStatus').textContent =
+user ? 'Logged in: ' + user.email : 'Not logged in';
+
+el('loginButton').style.display =
+user ? 'none' : 'inline-block';
+
+el('logoutButton').style.display =
+user ? 'inline-block' : 'none';
+
 }
+
+
+/* WEBSITE ADDRESS */
 
 function redirectURL(){
-return window.location.origin+window.location.pathname;
+
+return window.location.origin + window.location.pathname;
+
 }
+
+
+/* PASSWORD RECOVERY MODE */
+
+function openRecovery(){
+
+recoveryMode = true;
+
+showPage('reset');
+
+}
+
+
+/* INITIALIZE */
 
 async function initialize(){
-const params=new URLSearchParams(window.location.hash.slice(1));
-const isRecovery=params.get('type')==='recovery';
-const {data,error}=await db.auth.getSession();
-if(error) console.error(error);
-user=data?.session?.user||null;
+
+const {data,error} = await db.auth.getSession();
+
+if(error){
+console.error(error);
+}
+
+user = data?.session?.user || null;
+
 updateAccount();
+
+if(recoveryError){
+
+showPage('login');
+
+alert(
+'This password reset link may be expired or already used. Please request a new email.'
+);
+
+history.replaceState(null,'',redirectURL());
+
+return;
+
+}
+
+if(recoveryMode && user){
+
+openRecovery();
+
+return;
+
+}
+
+if(recoveryLink && user){
+
+openRecovery();
+
+return;
+
+}
+
 loadJobs();
 
-if(isRecovery&&user){
-recoveryMode=true;
-history.replaceState(null,'',redirectURL());
-showPage('reset');
 }
-}
+
+
+/* AUTH EVENTS */
 
 db.auth.onAuthStateChange((event,session)=>{
-user=session?.user||null;
+
+user = session?.user || null;
+
 updateAccount();
-if(event==='PASSWORD_RECOVERY'){
-recoveryMode=true;
-showPage('reset');
+
+if(event === 'PASSWORD_RECOVERY'){
+
+openRecovery();
+
+return;
+
 }
+
+if(event === 'SIGNED_OUT'){
+
+recoveryMode = false;
+
+showPage('home');
+
+}
+
 });
+
+
+/* LOGIN */
 
 async function signIn(){
-const {data,error}=await db.auth.signInWithPassword({
-email:el('loginEmail').value.trim(),
-password:el('loginPassword').value
-});
-if(error){alert(error.message);return;}
-user=data.user;
-updateAccount();
-el('loginPassword').value='';
-alert('Login successful!');
-showPage('home');
+
+const email = el('loginEmail').value.trim();
+
+const password = el('loginPassword').value;
+
+if(!email || !password){
+
+alert('Please enter your email and password.');
+
+return;
+
 }
+
+const {data,error} =
+await db.auth.signInWithPassword({
+
+email:email,
+
+password:password
+
+});
+
+if(error){
+
+alert(error.message);
+
+return;
+
+}
+
+user = data.user;
+
+updateAccount();
+
+el('loginPassword').value = '';
+
+alert('Login successful!');
+
+showPage('home');
+
+}
+
+
+/* REGISTER */
 
 async function register(){
-const {error}=await db.auth.signUp({
-email:el('registerEmail').value.trim(),
-password:el('registerPassword').value
-});
-if(error){alert(error.message);return;}
-alert('Account created! Please check your email if confirmation is required.');
-showPage('login');
+
+const email = el('registerEmail').value.trim();
+
+const password = el('registerPassword').value;
+
+if(!email || password.length < 6){
+
+alert('Enter your email and a password with at least 6 characters.');
+
+return;
+
 }
+
+const {error} = await db.auth.signUp({
+
+email:email,
+
+password:password
+
+});
+
+if(error){
+
+alert(error.message);
+
+return;
+
+}
+
+alert(
+'Account created! Please check your email if confirmation is required.'
+);
+
+showPage('login');
+
+}
+
+
+/* LOGOUT */
 
 async function signOut(){
-const {error}=await db.auth.signOut();
-if(error){alert(error.message);return;}
-user=null;
-recoveryMode=false;
-updateAccount();
-showPage('home');
+
+const {error} = await db.auth.signOut();
+
+if(error){
+
+alert(error.message);
+
+return;
+
 }
+
+user = null;
+
+recoveryMode = false;
+
+updateAccount();
+
+showPage('home');
+
+}
+
+
+/* FORGOT PASSWORD */
 
 async function forgotPassword(){
-const email=el('loginEmail').value.trim();
+
+const email = el('loginEmail').value.trim();
 
 if(!email){
+
 alert('Please enter your email address first.');
+
 el('loginEmail').focus();
+
 return;
+
 }
 
-const {error}=await db.auth.resetPasswordForEmail(email,{
+const {error} =
+await db.auth.resetPasswordForEmail(email,{
+
 redirectTo:redirectURL()
+
 });
 
 if(error){
+
 alert(error.message);
+
 return;
+
 }
 
-alert('Password reset email sent! Please check your inbox and spam folder.');
+alert(
+'Password reset email sent! Please check your inbox and spam folder.'
+);
+
 }
 
-el('resetForm').onsubmit=async function(e){
+
+/* SAVE NEW PASSWORD */
+
+el('resetForm').onsubmit = async function(e){
+
 e.preventDefault();
 
-const password=el('newPassword').value;
-const confirmation=el('confirmPassword').value;
+const password = el('newPassword').value;
 
-if(!recoveryMode||!user){
-alert('This reset session is not available. Please request a new email.');
+const confirmation =
+el('confirmPassword').value;
+
+if(!recoveryMode || !user){
+
+alert(
+'This reset session is not available. Please request a new email.'
+);
+
 showPage('login');
+
 return;
+
 }
 
-if(password.length<6){
-alert('Password must have at least 6 characters.');
+if(password.length < 6){
+
+alert(
+'Password must have at least 6 characters.'
+);
+
 return;
+
 }
 
-if(password!==confirmation){
+if(password !== confirmation){
+
 alert('Passwords do not match.');
+
 return;
+
 }
 
-const {error}=await db.auth.updateUser({password});
+const {error} =
+await db.auth.updateUser({
+
+password:password
+
+});
 
 if(error){
+
 alert(error.message);
+
 return;
+
 }
 
-recoveryMode=false;
+recoveryMode = false;
+
 this.reset();
+
 history.replaceState(null,'',redirectURL());
+
 alert('Password changed successfully!');
+
 showPage('home');
+
 };
 
+
+/* CREATE JOB CARD */
+
 function makeCard(title,description,location,budget){
-const card=document.createElement('div');
-card.className='card';
 
-const h=document.createElement('h3');
-h.textContent=title||'Untitled job';
+const card = document.createElement('div');
 
-const d=document.createElement('p');
-d.textContent=description||'';
+card.className = 'card';
 
-const l=document.createElement('p');
-l.textContent='📍 '+(location||'UK');
+const h = document.createElement('h3');
 
-const b=document.createElement('p');
-b.textContent='Budget: '+(budget||'Not specified');
+h.textContent = title || 'Untitled job';
+
+const d = document.createElement('p');
+
+d.textContent = description || '';
+
+const l = document.createElement('p');
+
+l.textContent = '📍 ' + (location || 'UK');
+
+const b = document.createElement('p');
+
+b.textContent =
+'Budget: ' + (budget || 'Not specified');
 
 card.append(h,d,l,b);
+
 return card;
+
 }
+
+
+/* BUTTON */
 
 function addButton(parent,label,action,color){
-const button=document.createElement('button');
-button.textContent=label;
-if(color) button.className=color;
-button.onclick=action;
-parent.appendChild(button);
+
+const button = document.createElement('button');
+
+button.textContent = label;
+
+if(color){
+
+button.className = color;
+
 }
+
+button.onclick = action;
+
+parent.appendChild(button);
+
+}
+
+
+/* STATUS MESSAGE */
 
 function message(container,text){
-container.innerHTML='';
-const p=document.createElement('p');
-p.className='status';
-p.textContent=text;
+
+container.innerHTML = '';
+
+const p = document.createElement('p');
+
+p.className = 'status';
+
+p.textContent = text;
+
 container.appendChild(p);
+
 }
+
+
+/* FIND WORK */
 
 async function loadJobs(){
+
 message(el('jobsList'),'Loading jobs...');
 
-const {data,error}=await db.from('jobs')
-.select('id,title,description,location,budget,user_id,created_at')
+const {data,error} = await db.from('jobs')
+
+.select(
+'id,title,description,location,budget,user_id,created_at'
+)
+
 .order('created_at',{ascending:false});
 
-if(error){message(el('jobsList'),error.message);return;}
-allJobs=data||[];
-renderJobs();
+if(error){
+
+message(el('jobsList'),error.message);
+
+return;
+
 }
 
-function renderJobs(){
-const container=el('jobsList');
-container.innerHTML='';
-const search=el('searchJobs').value.toLowerCase();
+allJobs = data || [];
 
-const jobs=allJobs.filter(j=>
-[j.title,j.location,j.description].join(' ').toLowerCase().includes(search)
+renderJobs();
+
+}
+
+
+/* SEARCH JOBS */
+
+function renderJobs(){
+
+const container = el('jobsList');
+
+container.innerHTML = '';
+
+const search =
+el('searchJobs').value.toLowerCase();
+
+const jobs = allJobs.filter(j=>
+
+[j.title,j.location,j.description]
+
+.join(' ')
+
+.toLowerCase()
+
+.includes(search)
+
 );
 
 if(!jobs.length){
+
 message(container,'No jobs found.');
+
 return;
+
 }
 
 jobs.forEach(job=>{
-const card=makeCard(job.title,job.description,job.location,job.budget);
-const actions=document.createElement('div');
-actions.className='actions';
 
-if(user&&job.user_id===user.id){
-const label=document.createElement('span');
-label.className='small';
-label.textContent='This is your job';
+const card = makeCard(
+
+job.title,
+
+job.description,
+
+job.location,
+
+job.budget
+
+);
+
+const actions =
+document.createElement('div');
+
+actions.className = 'actions';
+
+if(user && job.user_id === user.id){
+
+const label =
+document.createElement('span');
+
+label.className = 'small';
+
+label.textContent = 'This is your job';
+
 actions.appendChild(label);
+
 }else{
-addButton(actions,'Apply',()=>openApply(job),'green');
+
+addButton(
+
+actions,
+
+'Apply',
+
+()=>openApply(job),
+
+'green'
+
+);
+
 }
 
 card.appendChild(actions);
+
 container.appendChild(card);
+
 });
+
 }
 
-el('postForm').onsubmit=async function(e){
+
+/* POST JOB */
+
+el('postForm').onsubmit = async function(e){
+
 e.preventDefault();
-if(!user){showPage('login');return;}
 
-const {error}=await db.from('jobs').insert({
-title:el('jobTitle').value.trim(),
-description:el('jobDescription').value.trim(),
-location:el('jobLocation').value.trim(),
-budget:el('jobBudget').value.trim(),
-user_id:user.id
-});
-
-if(error){alert(error.message);return;}
-this.reset();
-alert('Job published successfully!');
-showPage('mine');
-};
-
-async function loadMyJobs(){
-const container=el('myJobsList');
-message(container,'Loading your jobs...');
-
-const {data,error}=await db.from('jobs')
-.select('id,title,description,location,budget,user_id,created_at')
-.eq('user_id',user.id)
-.order('created_at',{ascending:false});
-
-if(error){message(container,error.message);return;}
-container.innerHTML='';
-
-if(!data.length){
-message(container,'You have not posted any jobs yet.');
-return;
-}
-
-data.forEach(job=>{
-const card=makeCard(job.title,job.description,job.location,job.budget);
-const actions=document.createElement('div');
-actions.className='actions';
-
-addButton(actions,'Edit',()=>openEdit(job),'orange');
-addButton(actions,'Received Offers',()=>showPage('offers'),'green');
-addButton(actions,'Delete',()=>deleteJob(job.id),'red');
-
-card.appendChild(actions);
-container.appendChild(card);
-});
-}
-
-function openEdit(job){
-editingJob=job;
-el('editTitle').value=job.title||'';
-el('editDescription').value=job.description||'';
-el('editLocation').value=job.location||'';
-el('editBudget').value=job.budget||'';
-showPage('edit');
-}
-
-el('editForm').onsubmit=async function(e){
-e.preventDefault();
-if(!editingJob||!user) return;
-
-const {data,error}=await db.from('jobs')
-.update({
-title:el('editTitle').value.trim(),
-description:el('editDescription').value.trim(),
-location:el('editLocation').value.trim(),
-budget:el('editBudget').value.trim()
-})
-.eq('id',editingJob.id)
-.eq('user_id',user.id)
-.select('id');
-
-if(error){alert(error.message);return;}
-if(!data.length){alert('Job was not updated.');return;}
-
-alert('Changes saved!');
-showPage('mine');
-};
-
-async function deleteJob(id){
-if(!confirm('Are you sure you want to delete this job?')) return;
-
-const {data,error}=await db.from('jobs')
-.delete()
-.eq('id',id)
-.eq('user_id',user.id)
-.select('id');
-
-if(error){alert(error.message);return;}
-if(!data.length){alert('Job was not deleted.');return;}
-
-alert('Job deleted successfully!');
-loadMyJobs();
-}
-
-function openApply(job){
 if(!user){
-alert('Please login to apply.');
+
 showPage('login');
+
 return;
+
 }
 
-if(job.user_id===user.id){
-alert('You cannot apply for your own job.');
-return;
-}
+const {error} = await db.from('jobs').insert({
 
-selectedJob=job;
-el('applyJobInfo').textContent=job.title+' — '+(job.location||'UK');
-el('applyMessage').value='';
-showPage('apply');
-}
+title:el('jobTitle').value.trim(),
 
-el('applyForm').onsubmit=async function(e){
-e.preventDefault();
-if(!user||!selectedJob) return;
+description:el('jobDescription').value.trim(),
 
-const messageText=el('applyMessage').value.trim();
+location:el('jobLocation').value.trim(),
 
-if(!messageText){
-alert('Please enter your message.');
-return;
-}
+budget:el('jobBudget').value.trim(),
 
-const {error}=await db.from('job_applications').insert({
-job_id:selectedJob.id,
-applicant_id:user.id,
-message:messageText
+user_id:user.id
+
 });
 
 if(error){
-if(error.code==='23505'){
-alert('You have already applied for this job.');
-}else{
+
 alert(error.message);
-}
+
 return;
+
+}
+
+this.reset();
+
+alert('Job published successfully!');
+
+showPage('mine');
+
+};
+
+
+/* MY JOBS */
+
+async function loadMyJobs(){
+
+const container = el('myJobsList');
+
+message(container,'Loading your jobs...');
+
+const {data,error} = await db.from('jobs')
+
+.select(
+'id,title,description,location,budget,user_id,created_at'
+)
+
+.eq('user_id',user.id)
+
+.order('created_at',{ascending:false});
+
+if(error){
+
+message(container,error.message);
+
+return;
+
+}
+
+container.innerHTML = '';
+
+if(!data.length){
+
+message(
+container,
+
+'You have not posted any jobs yet.'
+
+);
+
+return;
+
+}
+
+data.forEach(job=>{
+
+const card = makeCard(
+
+job.title,
+
+job.description,
+
+job.location,
+
+job.budget
+
+);
+
+const actions =
+document.createElement('div');
+
+actions.className = 'actions';
+
+addButton(
+
+actions,
+
+'Edit',
+
+()=>openEdit(job),
+
+'orange'
+
+);
+
+addButton(
+
+actions,
+
+'Received Offers',
+
+()=>showPage('offers'),
+
+'green'
+
+);
+
+addButton(
+
+actions,
+
+'Delete',
+
+()=>deleteJob(job.id),
+
+'red'
+
+);
+
+card.appendChild(actions);
+
+container.appendChild(card);
+
+});
+
+}
+
+
+/* OPEN EDIT */
+
+function openEdit(job){
+
+editingJob = job;
+
+el('editTitle').value = job.title || '';
+
+el('editDescription').value =
+job.description || '';
+
+el('editLocation').value =
+job.location || '';
+
+el('editBudget').value =
+job.budget || '';
+
+showPage('edit');
+
+}
+
+
+/* SAVE EDIT */
+
+el('editForm').onsubmit = async function(e){
+
+e.preventDefault();
+
+if(!editingJob || !user) return;
+
+const {data,error} = await db.from('jobs')
+
+.update({
+
+title:el('editTitle').value.trim(),
+
+description:el('editDescription').value.trim(),
+
+location:el('editLocation').value.trim(),
+
+budget:el('editBudget').value.trim()
+
+})
+
+.eq('id',editingJob.id)
+
+.eq('user_id',user.id)
+
+.select('id');
+
+if(error){
+
+alert(error.message);
+
+return;
+
+}
+
+if(!data.length){
+
+alert('Job was not updated.');
+
+return;
+
+}
+
+alert('Changes saved!');
+
+showPage('mine');
+
+};
+
+
+/* DELETE JOB */
+
+async function deleteJob(id){
+
+if(
+
+!confirm(
+
+'Are you sure you want to delete this job?'
+
+)
+
+) return;
+
+const {data,error} = await db.from('jobs')
+
+.delete()
+
+.eq('id',id)
+
+.eq('user_id',user.id)
+
+.select('id');
+
+if(error){
+
+alert(error.message);
+
+return;
+
+}
+
+if(!data.length){
+
+alert('Job was not deleted.');
+
+return;
+
+}
+
+alert('Job deleted successfully!');
+
+loadMyJobs();
+
+}
+
+
+/* APPLY FOR JOB */
+
+function openApply(job){
+
+if(!user){
+
+alert('Please login to apply.');
+
+showPage('login');
+
+return;
+
+}
+
+if(job.user_id === user.id){
+
+alert('You cannot apply for your own job.');
+
+return;
+
+}
+
+selectedJob = job;
+
+el('applyJobInfo').textContent =
+
+job.title + ' — ' + (job.location || 'UK');
+
+el('applyMessage').value = '';
+
+showPage('apply');
+
+}
+
+
+/* SEND OFFER */
+
+el('applyForm').onsubmit = async function(e){
+
+e.preventDefault();
+
+if(!user || !selectedJob) return;
+
+const messageText =
+el('applyMessage').value.trim();
+
+if(!messageText){
+
+alert('Please enter your message.');
+
+return;
+
+}
+
+const {error} =
+
+await db.from('job_applications').insert({
+
+job_id:selectedJob.id,
+
+applicant_id:user.id,
+
+message:messageText
+
+});
+
+if(error){
+
+if(error.code === '23505'){
+
+alert(
+
+'You have already applied for this job.'
+
+);
+
+}else{
+
+alert(error.message);
+
+}
+
+return;
+
 }
 
 alert('Offer sent successfully!');
-selectedJob=null;
+
+selectedJob = null;
+
 showPage('applications');
+
 };
 
+
+/* MY APPLICATIONS */
+
 async function loadApplications(){
-const container=el('applicationsList');
+
+const container = el('applicationsList');
+
 message(container,'Loading applications...');
 
-const {data,error}=await db.from('job_applications')
+const {data,error} =
+
+await db.from('job_applications')
+
 .select('id,job_id,message,created_at')
+
 .eq('applicant_id',user.id)
+
 .order('created_at',{ascending:false});
 
-if(error){message(container,error.message);return;}
-container.innerHTML='';
+if(error){
+
+message(container,error.message);
+
+return;
+
+}
+
+container.innerHTML = '';
 
 if(!data.length){
-message(container,'You have not applied for any jobs yet.');
+
+message(
+
+container,
+
+'You have not applied for any jobs yet.'
+
+);
+
 return;
+
 }
 
 for(const application of data){
-const {data:job}=await db.from('jobs')
+
+const {data:job} = await db.from('jobs')
+
 .select('title,description,location,budget')
+
 .eq('id',application.job_id)
+
 .maybeSingle();
 
-const card=makeCard(
-job?.title||'Job unavailable',
-job?.description||'',
-job?.location||'',
-job?.budget||''
+const card = makeCard(
+
+job?.title || 'Job unavailable',
+
+job?.description || '',
+
+job?.location || '',
+
+job?.budget || ''
+
 );
 
-const p=document.createElement('p');
-p.textContent='Your offer: '+application.message;
+const p = document.createElement('p');
+
+p.textContent =
+'Your offer: ' + application.message;
+
 card.appendChild(p);
 
-const date=document.createElement('p');
-date.className='small';
-date.textContent='Sent: '+new Date(application.created_at).toLocaleDateString('en-GB');
+const date = document.createElement('p');
+
+date.className = 'small';
+
+date.textContent = 'Sent: ' +
+
+new Date(application.created_at)
+
+.toLocaleDateString('en-GB');
+
 card.appendChild(date);
+
 container.appendChild(card);
+
 }
+
 }
+
+
+/* RECEIVED OFFERS */
 
 async function loadOffers(){
-const container=el('offersList');
+
+const container = el('offersList');
+
 message(container,'Loading offers...');
 
-const {data:jobs,error:jobError}=await db.from('jobs')
+const {data:jobs,error:jobError} =
+
+await db.from('jobs')
+
 .select('id,title')
+
 .eq('user_id',user.id);
 
-if(jobError){message(container,jobError.message);return;}
+if(jobError){
 
-if(!jobs.length){
-message(container,'No offers yet. You have not posted any jobs.');
+message(container,jobError.message);
+
 return;
+
 }
 
-const ids=jobs.map(j=>j.id);
+if(!jobs.length){
 
-const {data,error}=await db.from('job_applications')
+message(
+
+container,
+
+'No offers yet. You have not posted any jobs.'
+
+);
+
+return;
+
+}
+
+const ids = jobs.map(j=>j.id);
+
+const {data,error} =
+
+await db.from('job_applications')
+
 .select('id,job_id,message,created_at')
+
 .in('job_id',ids)
+
 .order('created_at',{ascending:false});
 
-if(error){message(container,error.message);return;}
-container.innerHTML='';
+if(error){
+
+message(container,error.message);
+
+return;
+
+}
+
+container.innerHTML = '';
 
 if(!data.length){
+
 message(container,'No offers received yet.');
+
 return;
+
 }
 
 data.forEach(offer=>{
-const job=jobs.find(j=>j.id===offer.job_id);
-const card=document.createElement('div');
-card.className='card';
 
-const h=document.createElement('h3');
-h.textContent=job?.title||'Job';
+const job = jobs.find(
 
-const p=document.createElement('p');
-p.textContent=offer.message;
+j=>j.id === offer.job_id
 
-const date=document.createElement('p');
-date.className='small';
-date.textContent='Received: '+new Date(offer.created_at).toLocaleDateString('en-GB');
+);
+
+const card = document.createElement('div');
+
+card.className = 'card';
+
+const h = document.createElement('h3');
+
+h.textContent = job?.title || 'Job';
+
+const p = document.createElement('p');
+
+p.textContent = offer.message;
+
+const date = document.createElement('p');
+
+date.className = 'small';
+
+date.textContent = 'Received: ' +
+
+new Date(offer.created_at)
+
+.toLocaleDateString('en-GB');
 
 card.append(h,p,date);
+
 container.appendChild(card);
+
 });
+
 }
+
+
+/* LOAD PROFILE */
 
 async function loadProfile(){
-const {data,error}=await db.from('profiles')
+
+const {data,error} = await db.from('profiles')
+
 .select('*')
+
 .eq('id',user.id)
+
 .maybeSingle();
 
-if(error){alert(error.message);return;}
+if(error){
 
-el('fullName').value=data?.full_name||'';
-el('businessName').value=data?.business_name||'';
-el('trade').value=data?.trade||'';
-el('phone').value=data?.phone||'';
-el('profileLocation').value=data?.location||'';
-el('experience').value=data?.experience_years??'';
-el('bio').value=data?.bio||'';
+alert(error.message);
+
+return;
+
 }
 
-el('profileForm').onsubmit=async function(e){
+el('fullName').value =
+data?.full_name || '';
+
+el('businessName').value =
+data?.business_name || '';
+
+el('trade').value =
+data?.trade || '';
+
+el('phone').value =
+data?.phone || '';
+
+el('profileLocation').value =
+data?.location || '';
+
+el('experience').value =
+data?.experience_years ?? '';
+
+el('bio').value =
+data?.bio || '';
+
+}
+
+
+/* SAVE PROFILE */
+
+el('profileForm').onsubmit = async function(e){
+
 e.preventDefault();
 
-const years=el('experience').value;
+const years = el('experience').value;
 
-const {error}=await db.from('profiles').upsert({
+const {error} = await db.from('profiles')
+
+.upsert({
+
 id:user.id,
+
 full_name:el('fullName').value.trim(),
+
 business_name:el('businessName').value.trim(),
+
 trade:el('trade').value.trim(),
+
 phone:el('phone').value.trim(),
+
 location:el('profileLocation').value.trim(),
-experience_years:years===''?null:Number(years),
+
+experience_years:
+
+years === '' ? null : Number(years),
+
 bio:el('bio').value.trim()
+
 });
 
-if(error){alert(error.message);return;}
+if(error){
+
+alert(error.message);
+
+return;
+
+}
+
 alert('Profile saved successfully!');
+
 };
 
+
+/* START BUILD CONNECT UK */
+
 initialize();
+
 </script>
+
 </body>
 </html>
