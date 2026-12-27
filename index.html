@@ -2,787 +2,581 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BuildConnect UK</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{box-sizing:border-box}
-
-body{
-margin:0;
-font-family:Arial,sans-serif;
-background:#eef3f8;
-color:#152943;
-}
-
-header{
-background:#152943;
-color:white;
-padding:22px;
-}
-
-header h2{margin:0 0 15px}
-
-button{
-background:#ffbd38;
-color:#152943;
-border:0;
-padding:14px 20px;
-border-radius:12px;
-font-size:15px;
-font-weight:bold;
-cursor:pointer;
-margin:4px 0;
-}
-
-button:disabled{
-opacity:.5;
-cursor:not-allowed;
-}
-
-nav{
-display:flex;
-gap:8px;
-overflow:auto;
-padding:12px;
-background:white;
-}
-
-nav button{
-white-space:nowrap;
-flex-shrink:0;
-}
-
-main{
-max-width:900px;
-margin:auto;
-padding:20px;
-}
-
-.hero{
-background:#152943;
-color:white;
-padding:45px 20px;
-text-align:center;
-margin:-20px -20px 25px;
-}
-
-.hero h1{
-font-size:36px;
-margin:15px 0;
-}
-
-.hero p{
-font-size:18px;
-line-height:1.5;
-}
-
-.page{display:none}
-
-.page.active{display:block}
-
-.card{
-background:white;
-padding:20px;
-margin:15px 0;
-border-radius:16px;
-box-shadow:0 3px 12px rgba(0,0,0,.05);
-}
-
-input,textarea{
-width:100%;
-padding:14px;
-margin:8px 0 15px;
-border:1px solid #cbd5e1;
-border-radius:10px;
-font-size:16px;
-font-family:Arial,sans-serif;
-background:white;
-color:#152943;
-}
-
-textarea{
-min-height:120px;
-resize:vertical;
-}
-
-label{
-display:block;
-font-weight:bold;
-margin-top:8px;
-}
-
-.message{
-font-size:15px;
-line-height:1.5;
-color:#185a91;
-overflow-wrap:anywhere;
-}
-
-.job-title{
-font-size:22px;
-font-weight:bold;
-margin:0 0 12px;
-}
-
-.job-details{
-white-space:pre-wrap;
-line-height:1.5;
-overflow-wrap:anywhere;
-}
-
-.tag{
-display:inline-block;
-background:#eef3f8;
-padding:8px 12px;
-border-radius:8px;
-margin:4px 4px 4px 0;
-}
-
-.price{
-font-size:20px;
-font-weight:bold;
-color:#17663d;
-}
-
-footer{
-text-align:center;
-padding:25px;
-}
-
-[hidden]{display:none!important}
-
-@media(min-width:700px){
-.hero h1{font-size:48px}
-main{padding:30px}
-.hero{margin:-30px -30px 25px}
-}
+body{margin:0;font-family:Arial;background:#eef3f8;color:#152943}
+header,.hero{background:#152943;color:white;padding:24px;text-align:center}
+header h1{font-size:30px}
+nav{display:flex;gap:8px;overflow:auto;padding:10px}
+button{background:#ffbd42;border:0;border-radius:12px;padding:14px;font-weight:bold;color:#152943;cursor:pointer;white-space:nowrap}
+main{max-width:800px;margin:auto;padding:20px}
+.card{background:white;border-radius:18px;padding:20px;margin:15px 0;overflow-wrap:anywhere}
+input,textarea{width:100%;padding:14px;border:1px solid #bdcde0;border-radius:10px;margin:8px 0 18px;font:inherit}
+textarea{min-height:100px}
+label{font-weight:bold}
+.hidden{display:none}
+#message{white-space:pre-wrap}
+footer{text-align:center;padding:30px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.danger{background:#f8d7da}
 </style>
 </head>
 
 <body>
 
 <header>
-<h2>🔨 BuildConnect UK</h2>
-<button onclick="showPage('account')">
-Sign In / Register
-</button>
+<h1>🔨 BuildConnect UK</h1>
+<button onclick="show('account')">Sign In / Register</button>
 </header>
 
 <nav>
-<button onclick="showPage('home')">Home</button>
-<button onclick="showPage('jobs')">Find Work</button>
-<button onclick="showPage('post')">Post a Job</button>
-<button onclick="showPage('pro')">Tradespeople</button>
-<button onclick="showPage('account')">Account</button>
+<button onclick="show('home')">Home</button>
+<button onclick="show('work')">Find Work</button>
+<button onclick="show('post')">Post a Job</button>
+<button onclick="show('mine')">My Jobs</button>
+<button onclick="show('trades')">Tradespeople</button>
+<button onclick="show('account')">Account</button>
 </nav>
 
-<main>
-
-<div class="hero">
+<section class="hero">
 <h1>Find the right tradesperson</h1>
 <p>Connecting homeowners and tradespeople across the UK</p>
-<button onclick="showPage('jobs')">
-Find Local Jobs
-</button>
-</div>
-
-<section id="home" class="page active">
-
-<div class="card">
-<h2>Find trusted local tradespeople</h2>
-<p>Post your job or discover new work opportunities across the UK.</p>
-
-<button onclick="showPage('post')">
-Post a Job
-</button>
-
-<button onclick="showPage('jobs')">
-Find Work
-</button>
-</div>
-
-<h2>Latest Jobs</h2>
-<p id="latestStatus" class="message"></p>
-<div id="latestJobs"></div>
-
+<button onclick="show('work')">Find Local Jobs</button>
 </section>
 
-<section id="jobs" class="page">
+<main>
+<p id="message" role="status"></p>
 
-<h2>Available Jobs</h2>
-
-<input id="search"
-placeholder="Search jobs or locations..."
-oninput="filterJobs()">
-
-<p id="status" class="message">
-Loading jobs...
-</p>
-
-<div id="jobList"></div>
-
+<section id="home">
+<h2>Welcome to BuildConnect UK</h2>
+<p>Find work or post a job for free.</p>
+<button onclick="show('work')">Find Work</button>
 </section>
 
-<section id="post" class="page">
+<section id="work" class="hidden">
+<h2>Find Work</h2>
+<input id="search" placeholder="Search jobs or location" oninput="renderWork()">
+<div id="jobs"></div>
+</section>
 
+<section id="post" class="hidden">
 <h2>Post a Job</h2>
 
-<div class="card" id="postLogin">
+<div id="postLogin" class="card">
 <h3>Ready to post a job?</h3>
 <p>Sign in or create a free account to publish your job.</p>
-<button onclick="showPage('account')">
-Sign In / Register
-</button>
+<button onclick="show('account')">Sign In / Register</button>
 </div>
 
-<div class="card" id="postFormCard" hidden>
+<form id="postForm" class="card hidden">
 
-<form id="jobForm">
+<label>Job title *</label>
+<input id="title" required placeholder="Bathroom renovation">
 
-<label for="jobTitle">Job title *</label>
-<input id="jobTitle"
-required
-maxlength="150"
-placeholder="e.g. Bathroom renovation">
+<label>Job description *</label>
+<textarea id="description" required placeholder="Describe the work you need done"></textarea>
 
-<label for="jobDescription">Job description *</label>
-<textarea id="jobDescription"
-required
-maxlength="5000"
-placeholder="Describe the work you need done"></textarea>
+<label>Location / Postcode *</label>
+<input id="location" required placeholder="Maidstone, Kent">
 
-<label for="jobLocation">Location / Postcode *</label>
-<input id="jobLocation"
-required
-maxlength="150"
-placeholder="e.g. Maidstone, Kent">
+<label>Budget (£)</label>
+<input id="budget" placeholder="500">
 
-<label for="jobBudget">Budget (£)</label>
-<input id="jobBudget"
-maxlength="100"
-placeholder="e.g. £500">
-
-<button type="submit" id="publishButton">
-Publish Job
-</button>
+<button type="submit">Publish Job</button>
 
 </form>
-
-<p id="postMessage"
-class="message"
-aria-live="polite"></p>
-
-</div>
-
 </section>
 
-<section id="pro" class="page">
-
-<h2>Tradesperson Membership</h2>
-
-<div class="card">
-<h3>FREE — £0/month</h3>
-<p>Browse available jobs and create your account.</p>
-<button onclick="showPage('account')">
-Get Started
-</button>
-</div>
-
-<div class="card">
-<h3>PRO — £29/month</h3>
-<p>Planned future membership with additional features.</p>
-<p>Coming soon — no payment available yet.</p>
-</div>
-
-<div class="card">
-<h3>PREMIUM — £59/month</h3>
-<p>Planned future membership with enhanced features.</p>
-<p>Coming soon — no payment available yet.</p>
-</div>
-
+<section id="mine" class="hidden">
+<h2>My Jobs</h2>
+<p id="mineLogin">
+Sign in to see your jobs.
+<button onclick="show('account')">Sign In / Register</button>
+</p>
+<div id="myJobs"></div>
 </section>
 
-<section id="account" class="page">
+<section id="trades" class="hidden">
+<h2>Tradespeople</h2>
+<div class="card">
+Tradesperson profiles are not available yet.
+</div>
+</section>
 
+<section id="account" class="hidden">
 <h2>Your Account</h2>
 
-<div class="card" id="authForm">
+<div id="auth" class="card">
 
-<h3>Sign In or Register</h3>
+<label>Email</label>
+<input id="email" type="email">
 
-<form id="loginForm">
+<label>Password</label>
+<input id="password" type="password">
 
-<label for="email">Email address</label>
-<input id="email"
-type="email"
-autocomplete="email"
-required>
-
-<label for="password">Password</label>
-<input id="password"
-type="password"
-autocomplete="current-password"
-minlength="6"
-required>
-
-<button type="submit" id="signInButton">
-Sign In
-</button>
-
-<button type="button"
-id="registerButton"
-onclick="register()">
-Create Account
-</button>
-
-</form>
-
-<p id="authMessage"
-class="message"
-aria-live="polite"></p>
+<div class="actions">
+<button onclick="signIn()">Sign In</button>
+<button onclick="register()">Register</button>
+</div>
 
 </div>
 
-<div class="card" id="signedIn" hidden>
-
+<div id="signed" class="card hidden">
 <h3>You are signed in</h3>
 <p id="userEmail"></p>
 
-<button onclick="showPage('post')">
-Post a Job
-</button>
-
-<button onclick="signOut()">
-Sign Out
-</button>
-
-<p id="accountMessage" class="message"></p>
-
+<div class="actions">
+<button onclick="show('post')">Post a Job</button>
+<button onclick="show('mine')">My Jobs</button>
+<button onclick="signOut()">Sign Out</button>
+</div>
 </div>
 
 </section>
-
 </main>
 
-<footer>
-BuildConnect UK © 2026
-</footer>
+<footer>BuildConnect UK © 2026</footer>
 
 <script>
 
-const SUPABASE_URL =
-"https://ecjssjrjhhykhkshmbyf.supabase.co";
-
-const SUPABASE_KEY =
-"sb_publishable_3sVdGP9coiKUpvHtqP0nxw_PHiR2kMD";
-
-const db = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
+const db=window.supabase.createClient(
+'https://ecjssjrjhhykhkshmbyf.supabase.co',
+'sb_publishable_3sVdGP9coiKUpvHtqP0nxw_PHiR2kMD'
 );
 
-let currentUser = null;
-let allJobs = [];
-let jobsLoaded = false;
+let user=null;
+let allJobs=[];
+let myJobs=[];
+let editing=null;
 
-function element(id){
-return document.getElementById(id);
+const el=id=>document.getElementById(id);
+
+const sections=[
+'home','work','post','mine','trades','account'
+];
+
+function msg(t){
+el('message').textContent=t;
 }
 
-function showPage(name){
+function show(s){
+sections.forEach(x=>
+el(x).classList.toggle('hidden',x!==s)
+);
+msg('');
 
-document.querySelectorAll(".page")
-.forEach(page=>{
-page.classList.remove("active");
+if(s==='work')loadWork();
+if(s==='mine')loadMine();
+if(s==='post')authUI();
+
+window.scrollTo(0,0);
+}
+
+function authUI(){
+
+el('auth').classList.toggle('hidden',!!user);
+el('signed').classList.toggle('hidden',!user);
+el('postLogin').classList.toggle('hidden',!!user);
+el('postForm').classList.toggle('hidden',!user);
+el('mineLogin').classList.toggle('hidden',!!user);
+
+el('userEmail').textContent=user?.email||'';
+
+}
+
+async function refreshUser(){
+
+const {data}=await db.auth.getUser();
+
+user=data.user;
+
+authUI();
+
+}
+
+async function signIn(){
+
+const {error}=await db.auth.signInWithPassword({
+
+email:el('email').value.trim(),
+password:el('password').value
+
 });
 
-const page=element(name);
+if(error)return msg(error.message);
 
-if(page){
-page.classList.add("active");
-}
+await refreshUser();
 
-if(name==="jobs"){
-loadJobs();
-}
-
-if(name==="home"){
-loadJobs();
-}
-
-}
-
-function updateAccount(user){
-
-currentUser=user;
-
-element("authForm").hidden=!!user;
-element("signedIn").hidden=!user;
-
-element("postLogin").hidden=!!user;
-element("postFormCard").hidden=!user;
-
-element("userEmail").textContent=
-user ? user.email : "";
-
-}
-
-function setAuthBusy(busy){
-
-element("signInButton").disabled=busy;
-element("registerButton").disabled=busy;
-
-}
-
-async function signIn(event){
-
-event.preventDefault();
-
-const email=element("email").value.trim();
-const password=element("password").value;
-
-setAuthBusy(true);
-element("authMessage").textContent="Signing in...";
-
-try{
-
-const {data,error}=await db.auth.signInWithPassword({
-email,
-password
-});
-
-if(error)throw error;
-
-updateAccount(data.user);
-
-element("authMessage").textContent="";
-element("loginForm").reset();
-
-}catch(error){
-
-element("authMessage").textContent=error.message;
-
-}finally{
-
-setAuthBusy(false);
-
-}
+msg('Signed in successfully.');
 
 }
 
 async function register(){
 
-const form=element("loginForm");
+const {error}=await db.auth.signUp({
 
-if(!form.reportValidity())return;
+email:el('email').value.trim(),
+password:el('password').value
 
-const email=element("email").value.trim();
-const password=element("password").value;
-
-setAuthBusy(true);
-
-element("authMessage").textContent=
-"Creating your account...";
-
-try{
-
-const {data,error}=await db.auth.signUp({
-email,
-password
 });
 
-if(error)throw error;
+if(error)return msg(error.message);
 
-if(data.session){
+await refreshUser();
 
-updateAccount(data.user);
-
-}else{
-
-element("authMessage").textContent=
-"Account created. Please check your email to confirm your account.";
-
-}
-
-}catch(error){
-
-element("authMessage").textContent=error.message;
-
-}finally{
-
-setAuthBusy(false);
-
-}
+msg(user?
+'Registered successfully.':
+'Check your email to confirm your account.');
 
 }
 
 async function signOut(){
 
-try{
-
 const {error}=await db.auth.signOut();
 
-if(error)throw error;
+if(error)return msg(error.message);
 
-updateAccount(null);
+user=null;
+myJobs=[];
+editing=null;
 
-element("accountMessage").textContent="";
-element("authMessage").textContent="You are signed out.";
+el('myJobs').replaceChildren();
 
-showPage("account");
+authUI();
 
-}catch(error){
+msg('Signed out.');
 
-element("accountMessage").textContent=error.message;
+}
+
+function card(j){
+
+const d=document.createElement('div');
+
+d.className='card';
+
+const h=document.createElement('h3');
+
+h.textContent=j.title;
+
+d.append(h);
+
+for(const v of [
+j.description,
+j.location,
+j.budget?'£'+j.budget:''
+]){
+
+if(v){
+
+const p=document.createElement('p');
+
+p.textContent=v;
+
+d.append(p);
 
 }
 
 }
 
-async function publishJob(event){
+return d;
 
-event.preventDefault();
+}
 
-const message=element("postMessage");
-const button=element("publishButton");
+async function loadWork(){
 
-button.disabled=true;
-message.textContent="Publishing your job...";
+el('jobs').textContent='Loading…';
 
-try{
+const {data,error}=await db
 
-const {data:authData,error:authError}=
-await db.auth.getUser();
+.from('jobs')
 
-if(authError)throw authError;
+.select('id,title,description,location,budget,created_at')
 
-if(!authData.user){
+.order('created_at',{ascending:false});
 
-updateAccount(null);
+if(error){
 
-message.textContent="Please sign in first.";
-
-showPage("account");
+el('jobs').textContent=error.message;
 
 return;
 
 }
 
-const job={
+allJobs=data;
 
-title:element("jobTitle").value.trim(),
-
-description:
-element("jobDescription").value.trim(),
-
-location:
-element("jobLocation").value.trim(),
-
-budget:
-element("jobBudget").value.trim() || null,
-
-user_id:authData.user.id
-
-};
-
-if(!job.title || !job.description || !job.location){
-
-throw new Error("Please complete all required fields.");
+renderWork();
 
 }
 
-const {error}=await db
-.from("jobs")
-.insert(job);
+function renderWork(){
 
-if(error)throw error;
+const q=el('search').value.toLowerCase();
 
-element("jobForm").reset();
+el('jobs').replaceChildren();
 
-message.textContent=
-"Job published successfully! You can now see it in Find Work.";
+allJobs
 
-await loadJobs();
+.filter(j=>
 
-}catch(error){
+[j.title,j.description,j.location]
 
-message.textContent=
-"Could not publish job: "+error.message;
+.join(' ')
 
-}finally{
+.toLowerCase()
 
-button.disabled=false;
+.includes(q)
 
-}
-
-}
-
-function makeJobCard(job){
-
-const card=document.createElement("div");
-card.className="card";
-
-const title=document.createElement("h3");
-title.className="job-title";
-title.textContent=job.title;
-
-const description=document.createElement("p");
-description.className="job-details";
-description.textContent=job.description;
-
-const location=document.createElement("span");
-location.className="tag";
-location.textContent="📍 "+job.location;
-
-const price=document.createElement("p");
-price.className="price";
-
-if(job.budget){
-
-const budget=String(job.budget);
-
-price.textContent=
-budget.startsWith("£") ? budget : "£"+budget;
-
-}else{
-
-price.textContent="Budget not specified";
-
-}
-
-card.append(title,description,location,price);
-
-if(job.created_at){
-
-const date=document.createElement("small");
-
-date.textContent=
-"Posted: "+new Date(job.created_at)
-.toLocaleDateString("en-GB");
-
-card.append(date);
-
-}
-
-return card;
-
-}
-
-function renderJobs(){
-
-const list=element("jobList");
-const latest=element("latestJobs");
-
-const search=element("search")
-.value.toLowerCase().trim();
-
-list.replaceChildren();
-latest.replaceChildren();
-
-const filtered=allJobs.filter(job=>
-
-[job.title,job.description,job.location]
-.some(value=>
-String(value || "").toLowerCase().includes(search)
 )
+
+.forEach(j=>el('jobs').append(card(j)));
+
+if(!el('jobs').children.length)
+
+el('jobs').textContent='No jobs found.';
+
+}
+
+async function loadMine(){
+
+await refreshUser();
+
+el('myJobs').replaceChildren();
+
+if(!user)return;
+
+const {data,error}=await db
+
+.from('jobs')
+
+.select('id,title,description,location,budget')
+
+.eq('user_id',user.id);
+
+if(error)return msg(error.message);
+
+myJobs=data;
+
+if(!data.length){
+
+el('myJobs').textContent=
+
+'You have not posted any jobs yet.';
+
+return;
+
+}
+
+data.forEach(j=>{
+
+const d=card(j);
+
+if(editing===j.id){
+
+const f=document.createElement('form');
+
+for(const [key,label] of [
+
+['title','Job title'],
+
+['description','Description'],
+
+['location','Location'],
+
+['budget','Budget']
+
+]){
+
+const l=document.createElement('label');
+
+l.textContent=label;
+
+const i=document.createElement(
+
+key==='description'?'textarea':'input'
 
 );
 
-filtered.forEach(job=>{
-list.append(makeJobCard(job));
+i.name=key;
+
+i.value=j[key]||'';
+
+if(key!=='budget')i.required=true;
+
+f.append(l,i);
+
+}
+
+const save=document.createElement('button');
+
+save.textContent='Save changes';
+
+const cancel=document.createElement('button');
+
+cancel.type='button';
+
+cancel.textContent='Cancel';
+
+cancel.onclick=()=>{
+
+editing=null;
+
+loadMine();
+
+};
+
+f.append(save,cancel);
+
+f.onsubmit=async e=>{
+
+e.preventDefault();
+
+const fd=new FormData(f);
+
+const values=Object.fromEntries(fd);
+
+const {data:updated,error}=await db
+
+.from('jobs')
+
+.update(values)
+
+.eq('id',j.id)
+
+.eq('user_id',user.id)
+
+.select('id');
+
+if(error)return msg(error.message);
+
+if(!updated.length)
+
+return msg('No changes saved.');
+
+editing=null;
+
+await loadMine();
+
+msg('Job updated successfully.');
+
+};
+
+d.append(f);
+
+}else{
+
+const a=document.createElement('div');
+
+a.className='actions';
+
+const edit=document.createElement('button');
+
+edit.textContent='Edit';
+
+edit.onclick=()=>{
+
+editing=j.id;
+
+loadMine();
+
+};
+
+const del=document.createElement('button');
+
+del.className='danger';
+
+del.textContent='Delete';
+
+del.onclick=async()=>{
+
+if(!confirm('Delete this job permanently?'))
+
+return;
+
+const {data:deleted,error}=await db
+
+.from('jobs')
+
+.delete()
+
+.eq('id',j.id)
+
+.eq('user_id',user.id)
+
+.select('id');
+
+if(error)return msg(error.message);
+
+if(!deleted.length)
+
+return msg('No job deleted.');
+
+await loadMine();
+
+msg('Job deleted successfully.');
+
+};
+
+a.append(edit,del);
+
+d.append(a);
+
+}
+
+el('myJobs').append(d);
+
 });
 
-allJobs.slice(0,3).forEach(job=>{
-latest.append(makeJobCard(job));
-});
-
-element("status").textContent=
-filtered.length
-? filtered.length+" job(s) available"
-: "No jobs found.";
-
-element("latestStatus").textContent=
-allJobs.length ? "" : "No jobs posted yet.";
-
 }
 
-function filterJobs(){
+el('postForm').onsubmit=async e=>{
 
-if(jobsLoaded){
-renderJobs();
-}
+e.preventDefault();
 
-}
+await refreshUser();
 
-async function loadJobs(){
+if(!user)return msg('Please sign in first.');
 
-element("status").textContent="Loading jobs...";
+const {error}=await db
 
-try{
+.from('jobs')
 
-const {data,error}=await db
-.from("jobs")
-.select("id,title,description,location,budget,created_at")
-.order("created_at",{ascending:false});
+.insert({
 
-if(error)throw error;
+title:el('title').value.trim(),
 
-allJobs=data || [];
-jobsLoaded=true;
+description:el('description').value.trim(),
 
-renderJobs();
+location:el('location').value.trim(),
 
-}catch(error){
+budget:el('budget').value.trim(),
 
-jobsLoaded=false;
-
-element("status").textContent=
-"Could not load jobs: "+error.message;
-
-element("latestStatus").textContent=
-"Could not load jobs: "+error.message;
-
-}
-
-}
-
-element("loginForm")
-.addEventListener("submit",signIn);
-
-element("jobForm")
-.addEventListener("submit",publishJob);
-
-db.auth.onAuthStateChange((event,session)=>{
-
-updateAccount(session?.user || null);
+user_id:user.id
 
 });
 
-async function start(){
+if(error)return msg(error.message);
 
-try{
+el('postForm').reset();
 
-const {data,error}=await db.auth.getSession();
+msg('Job published successfully! You can now see it in Find Work.');
 
-if(error)throw error;
+};
 
-updateAccount(data.session?.user || null);
+db.auth.onAuthStateChange((_event,session)=>{
 
-}catch(error){
+user=session?.user||null;
 
-element("authMessage").textContent=
-"Authentication error: "+error.message;
+authUI();
 
-}
+if(!user)el('myJobs').replaceChildren();
 
-loadJobs();
+});
 
-}
-
-start();
+refreshUser().catch(e=>msg(e.message));
 
 </script>
 
