@@ -52,3 +52,83 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkOffer
 db.auth.onAuthStateChange((event,session)=>{currentUser=session?.user||null;authUI();if(event==='PASSWORD_RECOVERY'){recoveryMode=true;showPage('reset')}if(event==='SIGNED_IN')startChecks();if(event==='SIGNED_OUT'&&timer){clearInterval(timer);timer=null}});
 (async()=>{await refreshUser();startChecks();if(hash.includes('error=')||query.includes('error=')){showPage('account');msg('authMessage','Reset link expired. Request a new one.',true)}else if(recoveryLink&&currentUser){recoveryMode=true;showPage('reset')}})();
 </script></body></html>
+<script>
+const bell = document.createElement('button');
+bell.innerHTML = '🔔 Notifications <span id="nCount"></span>';
+bell.style.display = 'none';
+document.querySelector('nav').appendChild(bell);
+
+const nPage = document.createElement('section');
+nPage.id = 'notifications';
+nPage.innerHTML = '<div class="panel"><h2>Notifications</h2><div id="nList">Loading...</div></div>';
+document.querySelector('main').appendChild(nPage);
+
+bell.onclick = () => {
+  showPage('notifications');
+  loadNotifications();
+};
+
+async function checkNotifications() {
+  if (!currentUser) {
+    bell.style.display = 'none';
+    return;
+  }
+  const uid = currentUser.id;
+  const {count, error} = await db
+    .from('notifications')
+    .select('id', {count:'exact', head:true})
+    .eq('user_id', uid)
+    .eq('is_read', false);
+
+  if (!error && currentUser?.id === uid) {
+    bell.style.display = 'inline-block';
+    document.getElementById('nCount').textContent = count || '';
+  }
+}
+
+async function loadNotifications() {
+  if (!currentUser) return;
+  const uid = currentUser.id;
+  const list = document.getElementById('nList');
+  list.textContent = 'Loading...';
+
+  const {data, error} = await db
+    .from('notifications')
+    .select('*')
+    .eq('user_id', uid)
+    .order('created_at', {ascending:false})
+    .limit(50);
+
+  if (currentUser?.id !== uid) return;
+
+  if (error) {
+    list.textContent = error.message;
+    return;
+  }
+
+  list.textContent = data.length ? '' : 'No notifications yet.';
+
+  data.forEach(n => {
+    const box = document.createElement('div');
+    box.className = 'job';
+    const title = document.createElement('h3');
+    title.textContent = n.title || 'Notification';
+    const message = document.createElement('p');
+    message.textContent = n.message || '';
+    const date = document.createElement('small');
+    date.textContent = new Date(n.created_at).toLocaleString();
+    box.append(title, message, date);
+    list.appendChild(box);
+  });
+
+  await db.from('notifications')
+    .update({is_read:true})
+    .eq('user_id', uid)
+    .eq('is_read', false);
+
+  checkNotifications();
+}
+
+checkNotifications();
+setInterval(checkNotifications, 15000);
+</script>
