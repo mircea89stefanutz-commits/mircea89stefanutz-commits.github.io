@@ -1,0 +1,4 @@
+const CACHE='buildconnect-static-v1';
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./icon.svg','./manifest.webmanifest']))));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('buildconnect-static-')&&k!==CACHE).map(k=>caches.delete(k))))));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||r.mode==='navigate'||!['/icon.svg','/manifest.webmanifest'].includes(u.pathname))return;e.respondWith(caches.match(r).then(c=>c||fetch(r)));});
