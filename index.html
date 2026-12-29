@@ -142,9 +142,9 @@ checkNotifications();
 setInterval(checkNotifications, 15000);
 </script>
 <script>
-let activeChat=null,chatTimer=null,chatEpoch=0,unreadEpoch=0,unreadChats=[],otherNotifications=0;
+let activeChat=null,chatTimer=null,chatEpoch=0,unreadEpoch=0,unreadChats=[],otherNotifications=0,unreadSignature='';
 function paintChatBadges(){const n=unreadChats.length;$('chatBadge').textContent=n?`(${n})`:'';$('nCount').textContent=otherNotifications+n||'';}
-async function checkUnreadChats(){const seq=++unreadEpoch,uid=currentUser?.id;if(!uid){unreadChats=[];otherNotifications=0;paintChatBadges();return;}try{const {data,error}=await db.from('zidavo_messages').select('id,conversation_id,created_at').neq('sender_id',uid).is('read_at',null).order('id',{ascending:false}).limit(1000);if(error)throw error;if(seq!==unreadEpoch||currentUser?.id!==uid)return;unreadChats=data||[];paintChatBadges();if($('notifications').classList.contains('active'))loadNotifications();}catch(e){console.error('Unread messages:',e);}}
+async function checkUnreadChats(){const seq=++unreadEpoch,uid=currentUser?.id;if(!uid){unreadChats=[];otherNotifications=0;paintChatBadges();return;}try{const {data,error}=await db.from('zidavo_messages').select('id,conversation_id,created_at').neq('sender_id',uid).is('read_at',null).order('id',{ascending:false}).limit(1000);if(error)throw error;if(seq!==unreadEpoch||currentUser?.id!==uid)return;const next=data||[],signature=next.map(m=>m.id).join(',');unreadChats=next;paintChatBadges();if(signature!==unreadSignature){unreadSignature=signature;if($('notifications').classList.contains('active'))void loadNotifications();}}catch(e){console.error('Unread messages:',e);}}
 
 const chatState=(t,bad=false)=>msg('chatNotice',t,bad);
 async function startChat(jobId,tradesId){
@@ -168,7 +168,7 @@ async function loadChats(){
  $('chatThreads').replaceChildren();
  for(const c of data||[]){
   const title=jobs.find(j=>j.id===c.job_id)?.title||'Job '+c.job_id;
-  $('chatThreads').append(btn(title+' — '+(c.client_id===uid?'Client view':'Tradesperson view'),()=>{activeChat=c.id;loadChats()}));
+  $('chatThreads').append(btn(title+' — '+(c.client_id===uid?'Client view':'Tradesperson view'),()=>{activeChat=c.id;void loadChats()}));
  }
  if(activeChat&&!(data||[]).some(c=>c.id===activeChat))activeChat=null;
  if(!activeChat&&data?.length)activeChat=data[0].id;
@@ -203,7 +203,7 @@ $('chatForm').onsubmit=async e=>{
  }catch(err){chatState(err.message,true);}finally{button.disabled=false;}
 };
 db.auth.onAuthStateChange((event,session)=>{
- if(!session){activeChat=null;unreadEpoch++;unreadChats=[];otherNotifications=0;paintChatBadges();chatEpoch++;$('chatThreads').replaceChildren();$('chatHistory').replaceChildren();$('chatInput').value='';$('chatPanel').hidden=true;chatState('Sign in to view your private conversations.');}
+ if(!session){activeChat=null;unreadEpoch++;unreadChats=[];unreadSignature='';otherNotifications=0;paintChatBadges();chatEpoch++;$('chatThreads').replaceChildren();$('chatHistory').replaceChildren();$('chatInput').value='';$('chatPanel').hidden=true;chatState('Sign in to view your private conversations.');}
 });
 db.auth.onAuthStateChange((event,session)=>{if(session)setTimeout(()=>{checkUnreadChats();checkNotifications();},0);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkUnreadChats();checkNotifications();if(activeChat)refreshChat();}});
