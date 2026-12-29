@@ -55,8 +55,8 @@ function offerCard(o,j,owner,refresh){const c=el('div','','offer');if(j)c.append
 async function viewOffers(j,box){if(!await requireLogin())return;box.style.display='block';const {data,error}=await db.from('job_applications').select('*').eq('job_id',j.id).order('created_at',{ascending:false});if(error)return msg(box.id,error.message,true);box.replaceChildren();box.append(el('h3','Received Offers'));if(!data?.length)box.append(el('p','No offers yet.','muted'));for(const o of data||[]){const card=offerCard(o,null,true,()=>viewOffers(j,box));card.append(btn('Message tradesperson',()=>startChat(j.id,o.applicant_id)));box.append(card)}}
 async function loadApplications(){if(!await requireLogin())return;const list=$('applicationList');const {data,error}=await db.from('job_applications').select('*').eq('applicant_id',currentUser.id).order('created_at',{ascending:false});if(error)return msg('applicationList',error.message,true);list.replaceChildren();if(!data?.length){list.textContent='You have not sent any offers yet.';return}const {data:jobs,error:je}=await db.from('jobs').select('id,title,location').in('id',data.map(a=>a.job_id));if(je)return msg('applicationList',je.message,true);for(const o of data)list.append(offerCard(o,jobs?.find(j=>j.id===o.job_id)||{title:'Job'},false))}
 async function checkOffers(){if(checking||!currentUser)return;checking=true;const user=currentUser.id;try{const {data:jobs,error}=await db.from('jobs').select('id').eq('user_id',user);if(error)throw error;const ids=(jobs||[]).map(j=>j.id);let count=0;if(ids.length){const r=await db.from('job_applications').select('id',{count:'exact',head:true}).in('job_id',ids).eq('status','pending');if(r.error)throw r.error;count=r.count||0}if(currentUser?.id!==user)return;$('offerBadge').textContent=count;$('offerBadge').style.display=count?'inline-block':'none';if($('mine').classList.contains('active')&&openOffers.size)loadMine()}catch(e){console.error(e)}finally{checking=false}}
-function startChecks(){if(timer)clearInterval(timer);checkOffers();timer=setInterval(checkOffers,15000)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&false)checkOffers()});
+function startChecks(){if(timer)clearInterval(timer);checkOffers();timer=setInterval(()=>{if(!document.hidden&&currentUser)checkOffers()},15000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentUser)checkOffers()});
 db.auth.onAuthStateChange((event,session)=>{const nextUser=session?.user||null;if(profileOwner&&profileOwner!==nextUser?.id)resetProfileDraft();currentUser=nextUser;authUI();if(event==='PASSWORD_RECOVERY'){recoveryMode=true;showPage('reset')}if(event==='SIGNED_IN')startChecks();if(event==='SIGNED_OUT'&&timer){clearInterval(timer);timer=null}});
 (async()=>{await refreshUser();if(hash.includes('error=')||query.includes('error=')){showPage('account');msg('authMessage','Reset link expired. Request a new one.',true)}else if(recoveryLink&&currentUser){recoveryMode=true;showPage('reset')}})();
 </script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(console.warn));}</script>
@@ -138,7 +138,8 @@ async function loadNotifications() {
 }
 
 checkNotifications();
-setInterval(checkNotifications, 15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentUser)checkNotifications()});
+setInterval(()=>{if(!document.hidden&&currentUser)checkNotifications()},15000);
 </script>
 <script>
 
