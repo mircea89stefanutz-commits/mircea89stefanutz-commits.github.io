@@ -182,7 +182,7 @@ let chatRefreshSeq=0;
 async function refreshChat(){
  if(!activeChat||!currentUser||!$('messages').classList.contains('active'))return;
  const id=activeChat,uid=currentUser.id,seq=++chatRefreshSeq;
- const {data,error}=await db.from('zidavo_messages').select('id,sender_id,body,created_at').eq('conversation_id',id).order('id');
+ const {data,error}=await db.from('zidavo_messages').select('id,sender_id,body,created_at,read_at').eq('conversation_id',id).order('id');
  if(activeChat!==id||currentUser?.id!==uid||seq!==chatRefreshSeq||document.hidden||!$('messages').classList.contains('active'))return;
  if(error)return chatState(error.message,true);
  const history=$('chatHistory');history.replaceChildren();
