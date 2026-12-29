@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;background:#f2f5f8;color:#172033}header{background:#123b63;color:white;padding:18px;text-align:center}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:10px;background:white;position:sticky;top:0;z-index:10}button{border:0;border-radius:8px;padding:12px 16px;background:#087c5b;color:white;font-weight:bold;cursor:pointer;font-size:14px}nav button{background:#e8eef5;color:#123b63}button:disabled{opacity:.5}main{max-width:850px;margin:auto;padding:15px}section{display:none}section.active{display:block}.panel,.job,.offer{background:white;border-radius:12px;padding:18px;margin-bottom:14px;box-shadow:0 2px 8px #00000012}h1,h2,h3{margin-top:0}.hero{background:#123b63;color:white;padding:30px 20px;border-radius:14px;text-align:center;margin-bottom:15px}input,textarea{width:100%;padding:12px;margin:6px 0 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;background:white;color:#172033}textarea{min-height:90px}label{font-weight:bold}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.secondary{background:#345b83}.danger{background:#c0392b}.muted{color:#64748b;font-size:14px}.price{color:#087c5b;font-size:22px;font-weight:bold}.message{white-space:pre-wrap;overflow-wrap:anywhere}.notice,.error{padding:12px;border-radius:8px;margin:10px 0;background:#e6f6ee;color:#116149}.error{background:#feeaea;color:#a12727}.status{display:inline-block;padding:8px 12px;border-radius:20px;font-size:13px;font-weight:bold;margin:12px 0}.pending{background:#fff1cc;color:#946000}.accepted{background:#d9f5e5;color:#087c5b}.rejected{background:#feeaea;color:#a12727}.offers-container{margin-top:15px;padding-top:10px;border-top:1px solid #dbe3eb}.offer{border:1px solid #dbe3eb;box-shadow:none}footer{text-align:center;padding:25px;color:#64748b}#offerBadge{display:none;background:#b42318;color:white;border-radius:12px;padding:2px 7px}
 nav button[aria-current="page"]{background:#123b63;color:white}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #d97706;outline-offset:2px}.skip-link{position:absolute;left:-10000px}.skip-link:focus{left:12px;top:12px;z-index:20;background:white;padding:12px}.job details{margin-top:10px}.job summary{cursor:pointer;color:#123b63;font-weight:bold}input[type=search]{appearance:none}@media(max-width:480px){nav{justify-content:flex-start}nav button{flex:1 1 auto}main{padding:12px}.actions button{flex:1 1 auto}}</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#123b63"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="ZIDAVO"><link rel="icon" href="./icon.svg" type="image/svg+xml"></head><body><a href="#home" class="skip-link">Skip to content</a><header><h1>ZIDAVO</h1><p>Connecting homeowners and tradespeople</p></header>
-<nav><button onclick="showPage('home')">Home</button><button onclick="showPage('work')">Find Work</button><button onclick="showPage('post')">Post a Job</button><button onclick="showPage('mine')">My Jobs <span id="offerBadge"></span></button><button onclick="showPage('messages')">💬 Messages</button><button onclick="showPage('profile')">My Profile</button><button onclick="showPage('account')">Account</button></nav><main>
+<nav><button onclick="showPage('home')">Home</button><button onclick="showPage('work')">Find Work</button><button onclick="showPage('post')">Post a Job</button><button onclick="showPage('mine')">My Jobs <span id="offerBadge"></span></button><button onclick="showPage('messages')">💬 Messages <span id="chatBadge" aria-live="polite"></span></button><button onclick="showPage('profile')">My Profile</button><button onclick="showPage('account')">Account</button></nav><main>
 <section id="home" class="active"><div class="hero"><h2>Find the right people for your job</h2><p>Post jobs, find local tradespeople and discuss details directly.</p><div class="actions"><button onclick="showPage('post')">Post a Job – Free</button><button class="secondary" onclick="showPage('work')">Find Work – Free</button></div></div><div class="panel"><h2>100% Free to Join</h2><p>✔ Free registration</p><p>✔ Free job posting</p><p>✔ Discuss jobs directly</p><p>✔ Agree details directly</p><p>✔ No commission</p><button onclick="showPage('account')">Get Started</button></div><div class="panel"><h2>How It Works</h2><h3>For Homeowners</h3><p>1. Create your free account.</p><p>2. Post your job.</p><p>3. Receive messages.</p><p>4. Discuss the job and agree directly.</p><h3>For Tradespeople</h3><p>1. Create your free account.</p><p>2. Complete your profile.</p><p>3. Find local work.</p><p>4. Contact the client.</p><p>5. Discuss the job and price privately.</p></div></section>
 <section id="account"><div class="panel"><h2>My Account</h2><p id="accountStatus">Not logged in</p><div id="authForms"><h3>Sign In</h3><input id="loginEmail" type="email" placeholder="Email"><input id="loginPassword" type="password" placeholder="Password"><div class="actions"><button onclick="signIn()">Sign In</button><button class="secondary" onclick="forgotPassword()">Forgot Password?</button></div><hr><h3>Create Account</h3><input id="registerEmail" type="email" placeholder="Email"><input id="registerPassword" type="password" placeholder="Password (minimum 6 characters)"><button onclick="register()">Register – Free</button></div><div id="loggedActions" style="display:none"><div class="actions"><button onclick="showPage('profile')">My Profile</button><button onclick="showPage('mine')">My Jobs</button><button onclick="showPage('messages')">💬 Messages</button><button class="danger" onclick="signOut()">Sign Out</button></div></div><p id="authMessage"></p></div></section>
 <section id="reset"><div class="panel"><h2>Set a New Password</h2><input id="newPassword" type="password" placeholder="New password"><input id="confirmPassword" type="password" placeholder="Confirm new password"><button onclick="savePassword()">Save New Password</button><p id="resetMessage"></p></div></section>
@@ -141,6 +141,25 @@ checkNotifications();
 setInterval(checkNotifications, 15000);
 </script>
 <script>
+
+// Private-message badge, independent of the currently open page.
+let unreadRequest=0;
+async function checkPrivateUnread(){
+ const uid=currentUser?.id, seq=++unreadRequest;
+ if(!uid){if($('chatBadge'))$('chatBadge').textContent='';return;}
+ try{
+ const c=await db.from('zidavo_conversations').select('id').or('client_id.eq.'+uid+',tradesperson_id.eq.'+uid);
+ if(c.error)throw c.error;
+ const ids=(c.data||[]).map(x=>x.id);
+ let n=0;
+ if(ids.length){const q=await db.from('zidavo_messages').select('id',{count:'exact',head:true}).in('conversation_id',ids).neq('sender_id',uid).is('read_at',null);if(q.error)throw q.error;n=q.count||0;}
+ if(seq===unreadRequest&&currentUser?.id===uid&&$('chatBadge'))$('chatBadge').textContent=n?'('+n+')':'';
+ }catch(e){console.error('Unread messages:',e);}
+}
+db.auth.onAuthStateChange(()=>setTimeout(checkPrivateUnread,0));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPrivateUnread();});
+setInterval(()=>{if(!document.hidden)checkPrivateUnread();},5000);
+
 let activeChat=null,chatTimer=null,chatEpoch=0;
 const chatState=(t,bad=false)=>msg('chatNotice',t,bad);
 async function startChat(jobId,tradesId,job=null){
@@ -183,9 +202,10 @@ async function loadChats(){
 async function refreshChat(){
  if(!activeChat||!currentUser||!$('messages').classList.contains('active'))return;
  const id=activeChat,uid=currentUser.id;
- const {data,error}=await db.from('zidavo_messages').select('id,sender_id,body,created_at').eq('conversation_id',id).order('id');
+ const {data,error}=await db.from('zidavo_messages').select('id,sender_id,body,created_at,read_at').eq('conversation_id',id).order('id');
  if(activeChat!==id||currentUser?.id!==uid)return;
  if(error)return chatState(error.message,true);
+ const unread=(data||[]).filter(m=>m.sender_id!==uid&&m.read_at===null).map(m=>m.id);if(unread.length){const mark=await db.rpc('zidavo_mark_messages_read',{p_message_ids:unread});if(mark.error)console.error('Mark read:',mark.error);await checkPrivateUnread();}
  const history=$('chatHistory');history.replaceChildren();
  if(!data?.length)history.append(el('p','No messages yet.'));
  for(const m of data||[]){const item=el('div','', 'job');item.append(el('strong',m.sender_id===uid?'You':'Other participant'),el('p',m.body,'message'),el('small',new Date(m.created_at).toLocaleString('en-GB')));history.append(item);}
@@ -195,9 +215,10 @@ $('chatForm').onsubmit=async e=>{
  const input=$('chatInput'),button=e.target.querySelector('button'),body=input.value.trim(),id=activeChat,uid=currentUser.id;
  if(!body||button.disabled)return;
  button.disabled=true;
- try{const {error}=await db.from('zidavo_messages').insert({conversation_id:id,sender_id:uid,body});
+ try{const {data:sent,error}=await db.from('zidavo_messages').insert({conversation_id:id,sender_id:uid,body}).select('id').single();
  if(currentUser?.id!==uid)return;
  if(error)return chatState(error.message,true);
+ db.functions.invoke('send-chat-email',{body:{message_id:sent.id}}).then(({error})=>{if(error)console.warn('Email notification:',error);}).catch(e=>console.warn('Email notification:',e));
  if(activeChat===id&&input.value.trim()===body)input.value='';
  chatState('Message sent.');await refreshChat();
  }catch(err){chatState(err.message,true);}finally{button.disabled=false;}
