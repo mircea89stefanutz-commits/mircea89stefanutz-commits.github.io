@@ -48,7 +48,7 @@ async function loadMine(){if(!await requireLogin())return;const list=$('mineList
 function openEdit(j){editingJob=j;$('editTitle').value=j.title;$('editDescription').value=j.description;$('editLocation').value=j.location;showPage('edit')}
 $('editForm').onsubmit=async e=>{e.preventDefault();if(!await requireLogin()||!editingJob)return;const {data,error}=await db.from('jobs').update({title:$('editTitle').value.trim(),description:$('editDescription').value.trim(),location:$('editLocation').value.trim()}).eq('id',editingJob.id).eq('user_id',currentUser.id).select('id');if(error||!data?.length)return msg('editMessage',error?.message||'Could not update job.',true);showPage('mine')};
 async function deleteJob(id){if(!await requireLogin()||!confirm('Delete this job and its offers?'))return;const {data,error}=await db.from('jobs').delete().eq('id',id).eq('user_id',currentUser.id).select('id');if(error||!data?.length)return alert(error?.message||'Could not delete job.');loadMine()}
-async function openChatForJob(j){if(!await requireLogin())return;await startChat(j.id,currentUser.id);}
+async function openChatForJob(j){if(!await requireLogin())return;await startChat(j.id,currentUser.id,j);}
 async function openOffer(j){if(!await requireLogin())return;if(j.user_id===currentUser.id)return alert('You cannot send an offer to your own job.');selectedJob=j;$('offerForm').reset();$('offerJobTitle').textContent=j.title;showPage('offer')}
 $('offerForm').onsubmit=async e=>{e.preventDefault();if(!await requireLogin()||!selectedJob)return;const b=e.target.querySelector('button');b.disabled=true;const {error}=await db.from('job_applications').insert({job_id:selectedJob.id,applicant_id:currentUser.id,offer_price:null,estimated_duration:$('offerDuration').value.trim()||null,message:$('offerMessage').value.trim()});b.disabled=false;if(!error){e.target.reset();void startChat(selectedJob.id,currentUser.id);}msg('offerStatus',error?.code==='23505'?'You have already sent an offer for this job.':error?.message||'Offer sent successfully – Free!',!!error)};
 function offerCard(o,j,owner,refresh){const c=el('div','','offer');if(j)c.append(el('h3',j.title||'Job'),el('p',j.location||''));const st=o.status||'pending',label=st==='accepted'?'🟢 Accepted':st==='rejected'?'🔴 Rejected':'🟡 Pending';c.append(el('p','Discuss pricing privately in Messages','muted'),el('p','Estimated duration: '+(o.estimated_duration||'Not provided')),el('p',o.message||'','message'),el('p','Sent: '+new Date(o.created_at).toLocaleDateString('en-GB'),'muted'),el('div','Status: '+label,'status '+st));if(owner&&st==='pending'){const a=el('div','','actions');for(const [t,s] of [['✓ Accept Offer','accepted'],['✕ Reject Offer','rejected']])a.append(btn(t,async()=>{if(!confirm('Are you sure?'))return;const {data,error}=await db.from('job_applications').update({status:s}).eq('id',o.id).eq('status','pending').select('id,status');if(error||!data?.length)return alert(error?.message||'Offer already changed.');await refresh();checkOffers()},s==='rejected'?'danger':''));c.append(a)}return c}
@@ -143,14 +143,20 @@ setInterval(checkNotifications, 15000);
 <script>
 let activeChat=null,chatTimer=null,chatEpoch=0;
 const chatState=(t,bad=false)=>msg('chatNotice',t,bad);
-async function startChat(jobId,tradesId){
+async function startChat(jobId,tradesId,job=null){
  if(!await requireLogin())return;
  const uid=currentUser.id;
- showPage('messages');chatState('Opening conversation…');
+ const request=++chatEpoch;
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id==='messages'));
+ document.querySelectorAll('nav button').forEach(b=>{if(b.getAttribute('onclick')===`showPage('messages')`)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ window.scrollTo(0,0);$('chatPanel').hidden=true;$('chatThreads').replaceChildren();chatState('Opening conversation…');
+ try{
  const {data,error}=await db.rpc('zidavo_start_chat',{p_job_id:jobId,p_tradesperson_id:tradesId});
- if(currentUser?.id!==uid)return;
- if(error)return chatState('Chat opens after an application exists. '+error.message,true);
+ if(currentUser?.id!==uid||request!==chatEpoch)return;
+ if(error){chatState('Unable to open this conversation. '+error.message,true);if(job){const p=el('p','To contact this client, send your offer first. No public price is required.');const b=btn('Send Offer',()=>openOffer(job));$('chatThreads').append(p,b);}return;}
+ if(!data){chatState('Conversation was not created. Please try again.',true);return;}
  activeChat=data;await loadChats();
+ }catch(err){if(currentUser?.id===uid&&request===chatEpoch)chatState('Unable to open conversation. '+err.message,true);}
 }
 async function loadChats(){
  if(!currentUser){$('chatThreads').textContent='Please sign in first.';return;}
