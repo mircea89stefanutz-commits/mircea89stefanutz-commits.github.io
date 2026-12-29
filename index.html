@@ -12,7 +12,7 @@ nav button[aria-current="page"]{background:#123b63;color:white}button:focus-visi
 <section id="mine"><h2>My Jobs</h2><p class="muted">Manage your jobs and received offers.</p><div id="mineList"></div></section>
 <section id="edit"><div class="panel"><h2>Edit Job</h2><form id="editForm"><label for="editTitle">Job Title</label><input id="editTitle" required><label for="editDescription">Description</label><textarea id="editDescription" required></textarea><label for="editLocation">Location</label><input id="editLocation" required><button type="submit">Save Changes</button><button type="button" onclick="showPage('mine')">Cancel</button><p id="editMessage"></p></form></div></section>
 <section id="offer"><div class="panel"><h2>Send Your Offer – Free</h2><h3 id="offerJobTitle"></h3><form id="offerForm"><label for="offerPrice">Your Offer Price (£)</label><input id="offerPrice" type="number" min=".01" step=".01" required placeholder="e.g. 150"><label for="offerDuration">Estimated Duration</label><input id="offerDuration" required maxlength="100" placeholder="e.g. 2 days"><label for="offerMessage">Message to Client</label><textarea id="offerMessage" required maxlength="1000" placeholder="Explain what your offer includes and when you can start."></textarea><button type="submit">Send Offer – Free</button><button type="button" onclick="showPage('work')">Cancel</button><p id="offerStatus" role="status" aria-live="polite"></p></form></div></section>
-<section id="messages"><div class="panel"><h2>Messages</h2><p id="chatNotice" role="status">Private chat is being prepared. It is not available yet.</p></div></section><section id="applications" hidden><h2>My Sent Offers</h2><p class="muted">Track the status of offers you have sent to clients.</p><div class="panel"><p>🟡 Pending – Waiting for the client.</p><p>🟢 Accepted – The client accepted your offer.</p><p>🔴 Rejected – The client declined your offer.</p></div><div id="applicationList"></div></section></main><footer>ZIDAVO</footer>
+<section id="messages"><div class="panel"><h2>Messages</h2><p id="chatNotice" role="status">Sign in to view your private conversations.</p><div id="chatThreads"></div><div id="chatPanel" hidden><h3 id="chatTitle"></h3><div id="chatHistory" role="log" aria-live="polite"></div><form id="chatForm"><label for="chatInput">Your message</label><textarea id="chatInput" required maxlength="5000"></textarea><button type="submit">Send message</button></form></div></div></section><section id="applications" hidden><h2>My Sent Offers</h2><p class="muted">Track the status of offers you have sent to clients.</p><div class="panel"><p>🟡 Pending – Waiting for the client.</p><p>🟢 Accepted – The client accepted your offer.</p><p>🔴 Rejected – The client declined your offer.</p></div><div id="applicationList"></div></section></main><footer>ZIDAVO</footer>
 <script>
 const db=window.supabase.createClient('https://ecjssjrjhhykhkshmbyf.supabase.co','sb_publishable_3sVdGP9coiKUpvHtqP0nxw_PHiR2kMD',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
@@ -25,7 +25,7 @@ function updateProfilePreview(){const v=id=>$(id).value.trim();$('previewName').
 let profileOwner=null,profileRevision=0,profileDirty=false,profileLoadSeq=0;
 $('profileForm').addEventListener('input',()=>{profileDirty=true;profileRevision++});
 function resetProfileDraft(){profileLoadSeq++;profileOwner=null;profileDirty=false;profileRevision++;$('profileForm').reset();updateProfilePreview();msg('profileMessage','')}
-function showPage(id){if(recoveryMode)id='reset';document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('nav button').forEach(b=>{if(b.getAttribute('onclick')===`showPage('${id}')`)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0);if(id==='work')loadJobs();if(id==='mine')loadMine();if(id==='applications')loadApplications();if(id==='profile')loadProfile()}
+function showPage(id){if(recoveryMode)id='reset';document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('nav button').forEach(b=>{if(b.getAttribute('onclick')===`showPage('${id}')`)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0);if(id==='messages')loadChats();if(id==='work')loadJobs();if(id==='mine')loadMine();if(id==='applications')loadApplications();if(id==='profile')loadProfile()}
 showPage('home');
 function authUI(){$('accountStatus').textContent=currentUser?'Signed in as '+currentUser.email:'Not logged in';$('authForms').style.display=currentUser?'none':'block';$('loggedActions').style.display=currentUser?'block':'none';if(!currentUser)void 0}
 async function refreshUser(){const {data,error}=await db.auth.getSession();if(!error&&data.session?.user)currentUser=data.session.user;authUI();return currentUser}
@@ -44,15 +44,15 @@ function jobCard(j){const c=el('div','','job');c.append(el('h3',j.title),el('p',
 let jobsLoadSeq=0;async function loadJobs(){const seq=++jobsLoadSeq,list=$('workList');list.setAttribute('aria-busy','true');list.textContent='Loading jobs...';try{await refreshUser();const {data,error}=await db.from('jobs').select('id,title,description,location,user_id,created_at').order('created_at',{ascending:false});if(seq!==jobsLoadSeq)return;if(error)return msg('workList',error.message,true);allJobs=data||[];renderJobs()}catch(error){if(seq===jobsLoadSeq)msg('workList',error?.message||'Could not load jobs. Please try again.',true)}finally{if(seq===jobsLoadSeq)list.setAttribute('aria-busy','false')}}
 function clearJobSearch(){$('searchJobs').value='';renderJobs();$('searchJobs').focus()}
 function renderJobs(){const list=$('workList');list.replaceChildren();const q=$('searchJobs').value.toLowerCase();const jobs=allJobs.filter(j=>(j.title+' '+j.location+' '+j.description).toLowerCase().includes(q));$('jobCount').textContent=jobs.length+' '+(jobs.length===1?'job':'jobs')+' found';if(!jobs.length)list.textContent=q?'No jobs match your search. Try a different town or keyword.':'No jobs available yet.';jobs.forEach(j=>{const c=jobCard(j);c.append(currentUser&&j.user_id===currentUser.id?el('p','This is your job','muted'):btn('Message client',()=>openChatForJob(j)));list.append(c)})}
-async function loadMine(){if(!await requireLogin())return;const list=$('mineList');list.textContent='Loading your jobs...';const {data,error}=await db.from('jobs').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false});if(error)return msg('mineList',error.message,true);list.replaceChildren();if(!data?.length)list.textContent='You have no jobs yet.';for(const j of data||[]){const c=jobCard(j),a=el('div','','actions'),box=el('div','','offers-container');a.append(btn('Edit',()=>openEdit(j)),btn('Delete',()=>deleteJob(j.id),'danger'),el('p','Private messaging is being prepared.','muted'));box.id='offers-'+j.id;box.style.display='none';c.append(a,box);list.append(c);if(openOffers.has(j.id))viewOffers(j,box)}}
+async function loadMine(){if(!await requireLogin())return;const list=$('mineList');list.textContent='Loading your jobs...';const {data,error}=await db.from('jobs').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false});if(error)return msg('mineList',error.message,true);list.replaceChildren();if(!data?.length)list.textContent='You have no jobs yet.';for(const j of data||[]){const c=jobCard(j),a=el('div','','actions'),box=el('div','','offers-container');a.append(btn('Edit',()=>openEdit(j)),btn('Delete',()=>deleteJob(j.id),'danger'),btn('Messages',()=>showPage('messages')));box.id='offers-'+j.id;box.style.display='none';c.append(a,box);list.append(c);if(openOffers.has(j.id))viewOffers(j,box)}}
 function openEdit(j){editingJob=j;$('editTitle').value=j.title;$('editDescription').value=j.description;$('editLocation').value=j.location;showPage('edit')}
 $('editForm').onsubmit=async e=>{e.preventDefault();if(!await requireLogin()||!editingJob)return;const {data,error}=await db.from('jobs').update({title:$('editTitle').value.trim(),description:$('editDescription').value.trim(),location:$('editLocation').value.trim()}).eq('id',editingJob.id).eq('user_id',currentUser.id).select('id');if(error||!data?.length)return msg('editMessage',error?.message||'Could not update job.',true);showPage('mine')};
 async function deleteJob(id){if(!await requireLogin()||!confirm('Delete this job and its offers?'))return;const {data,error}=await db.from('jobs').delete().eq('id',id).eq('user_id',currentUser.id).select('id');if(error||!data?.length)return alert(error?.message||'Could not delete job.');loadMine()}
-async function openChatForJob(j){if(!await requireLogin())return;showPage('messages');msg('chatNotice','You want to contact the client about: '+j.title+'. Private chat is being prepared and is not available yet. No message has been sent.');}
+async function openChatForJob(j){if(!await requireLogin())return;await startChat(j.id,currentUser.id);}
 async function openOffer(j){return;if(!await requireLogin())return;if(j.user_id===currentUser.id)return alert('You cannot send an offer to your own job.');selectedJob=j;$('offerForm').reset();$('offerJobTitle').textContent=j.title;showPage('offer')}
-$('offerForm').onsubmit=async e=>{e.preventDefault();if(!await requireLogin()||!selectedJob)return;const b=e.target.querySelector('button');b.disabled=true;const {error}=await db.from('job_applications').insert({job_id:selectedJob.id,applicant_id:currentUser.id,offer_price:Number($('offerPrice').value),estimated_duration:$('offerDuration').value.trim(),message:$('offerMessage').value.trim()});b.disabled=false;if(!error)e.target.reset();msg('offerStatus',error?.code==='23505'?'You have already sent an offer for this job.':error?.message||'Offer sent successfully – Free!',!!error)};
+$('offerForm').onsubmit=async e=>{e.preventDefault();if(!await requireLogin()||!selectedJob)return;const b=e.target.querySelector('button');b.disabled=true;const {error}=await db.from('job_applications').insert({job_id:selectedJob.id,applicant_id:currentUser.id,offer_price:Number($('offerPrice').value),estimated_duration:$('offerDuration').value.trim(),message:$('offerMessage').value.trim()});b.disabled=false;if(!error){e.target.reset();void startChat(selectedJob.id,currentUser.id);}msg('offerStatus',error?.code==='23505'?'You have already sent an offer for this job.':error?.message||'Offer sent successfully – Free!',!!error)};
 function offerCard(o,j,owner,refresh){const c=el('div','','offer');if(j)c.append(el('h3',j.title||'Job'),el('p',j.location||''));const st=o.status||'pending',label=st==='accepted'?'🟢 Accepted':st==='rejected'?'🔴 Rejected':'🟡 Pending';c.append(el('div',o.offer_price==null?'Price not provided':'Offer: £'+Number(o.offer_price).toFixed(2),'price'),el('p','Estimated duration: '+(o.estimated_duration||'Not provided')),el('p',o.message||'','message'),el('p','Sent: '+new Date(o.created_at).toLocaleDateString('en-GB'),'muted'),el('div','Status: '+label,'status '+st));if(owner&&st==='pending'){const a=el('div','','actions');for(const [t,s] of [['✓ Accept Offer','accepted'],['✕ Reject Offer','rejected']])a.append(btn(t,async()=>{if(!confirm('Are you sure?'))return;const {data,error}=await db.from('job_applications').update({status:s}).eq('id',o.id).eq('status','pending').select('id,status');if(error||!data?.length)return alert(error?.message||'Offer already changed.');await refresh();checkOffers()},s==='rejected'?'danger':''));c.append(a)}return c}
-async function viewOffers(j,box){if(!await requireLogin())return;box.style.display='block';const {data,error}=await db.from('job_applications').select('*').eq('job_id',j.id).order('created_at',{ascending:false});if(error)return msg(box.id,error.message,true);box.replaceChildren();box.append(el('h3','Received Offers'));if(!data?.length)box.append(el('p','No offers yet.','muted'));for(const o of data||[])box.append(offerCard(o,null,true,()=>viewOffers(j,box)))}
+async function viewOffers(j,box){if(!await requireLogin())return;box.style.display='block';const {data,error}=await db.from('job_applications').select('*').eq('job_id',j.id).order('created_at',{ascending:false});if(error)return msg(box.id,error.message,true);box.replaceChildren();box.append(el('h3','Received Offers'));if(!data?.length)box.append(el('p','No offers yet.','muted'));for(const o of data||[]){const card=offerCard(o,null,true,()=>viewOffers(j,box));card.append(btn('Message tradesperson',()=>startChat(j.id,o.applicant_id)));box.append(card)}}
 async function loadApplications(){if(!await requireLogin())return;const list=$('applicationList');const {data,error}=await db.from('job_applications').select('*').eq('applicant_id',currentUser.id).order('created_at',{ascending:false});if(error)return msg('applicationList',error.message,true);list.replaceChildren();if(!data?.length){list.textContent='You have not sent any offers yet.';return}const {data:jobs,error:je}=await db.from('jobs').select('id,title,location').in('id',data.map(a=>a.job_id));if(je)return msg('applicationList',je.message,true);for(const o of data)list.append(offerCard(o,jobs?.find(j=>j.id===o.job_id)||{title:'Job'},false))}
 async function checkOffers(){if(checking||!currentUser)return;checking=true;const user=currentUser.id;try{const {data:jobs,error}=await db.from('jobs').select('id').eq('user_id',user);if(error)throw error;const ids=(jobs||[]).map(j=>j.id);let count=0;if(ids.length){const r=await db.from('job_applications').select('id',{count:'exact',head:true}).in('job_id',ids).eq('status','pending');if(r.error)throw r.error;count=r.count||0}if(currentUser?.id!==user)return;$('offerBadge').textContent=count;$('offerBadge').style.display=count?'inline-block':'none';if($('mine').classList.contains('active')&&openOffers.size)loadMine()}catch(e){console.error(e)}finally{checking=false}}
 function startChecks(){if(timer)clearInterval(timer);checkOffers();timer=setInterval(checkOffers,15000)}
@@ -140,4 +140,64 @@ async function loadNotifications() {
 checkNotifications();
 setInterval(checkNotifications, 15000);
 </script>
-</body></html>
+<script>
+let activeChat=null,chatTimer=null,chatEpoch=0;
+const chatState=(t,bad=false)=>msg('chatNotice',t,bad);
+async function startChat(jobId,tradesId){
+ if(!await requireLogin())return;
+ const uid=currentUser.id;
+ showPage('messages');chatState('Opening conversation…');
+ const {data,error}=await db.rpc('zidavo_start_chat',{p_job_id:jobId,p_tradesperson_id:tradesId});
+ if(currentUser?.id!==uid)return;
+ if(error)return chatState('Chat opens after an application exists. '+error.message,true);
+ activeChat=data;await loadChats();
+}
+async function loadChats(){
+ if(!currentUser){$('chatThreads').textContent='Please sign in first.';return;}
+ const uid=currentUser.id,epoch=++chatEpoch;
+ const {data,error}=await db.from('zidavo_conversations').select('id,job_id,client_id,tradesperson_id').order('id',{ascending:false});
+ if(currentUser?.id!==uid||epoch!==chatEpoch)return;
+ if(error)return chatState(error.message,true);
+ const ids=[...new Set((data||[]).map(c=>c.job_id))];
+ let jobs=[];
+ if(ids.length){const result=await db.from('jobs').select('id,title').in('id',ids);if(currentUser?.id!==uid||epoch!==chatEpoch)return;if(result.error)return chatState(result.error.message,true);jobs=result.data||[];}
+ $('chatThreads').replaceChildren();
+ for(const c of data||[]){
+  const title=jobs.find(j=>j.id===c.job_id)?.title||'Job '+c.job_id;
+  $('chatThreads').append(btn(title+' — '+(c.client_id===uid?'Client view':'Tradesperson view'),()=>{activeChat=c.id;loadChats()}));
+ }
+ if(activeChat&&!(data||[]).some(c=>c.id===activeChat))activeChat=null;
+ if(!activeChat&&data?.length)activeChat=data[0].id;
+ $('chatPanel').hidden=!activeChat;
+ if(!activeChat){chatState('No conversations yet. Apply for a job or contact an applicant.');return;}
+ $('chatTitle').textContent=jobs.find(j=>j.id===(data||[]).find(c=>c.id===activeChat)?.job_id)?.title||'Conversation';
+ chatState('Private conversation');
+ await refreshChat();
+}
+async function refreshChat(){
+ if(!activeChat||!currentUser||!$('messages').classList.contains('active'))return;
+ const id=activeChat,uid=currentUser.id;
+ const {data,error}=await db.from('zidavo_messages').select('id,sender_id,body,created_at').eq('conversation_id',id).order('id');
+ if(activeChat!==id||currentUser?.id!==uid)return;
+ if(error)return chatState(error.message,true);
+ const history=$('chatHistory');history.replaceChildren();
+ if(!data?.length)history.append(el('p','No messages yet.'));
+ for(const m of data||[]){const item=el('div','', 'job');item.append(el('strong',m.sender_id===uid?'You':'Other participant'),el('p',m.body,'message'),el('small',new Date(m.created_at).toLocaleString('en-GB')));history.append(item);}
+}
+$('chatForm').onsubmit=async e=>{
+ e.preventDefault();if(!currentUser||!activeChat)return;
+ const input=$('chatInput'),button=e.target.querySelector('button'),body=input.value.trim(),id=activeChat,uid=currentUser.id;
+ if(!body||button.disabled)return;
+ button.disabled=true;
+ try{const {error}=await db.from('zidavo_messages').insert({conversation_id:id,sender_id:uid,body});
+ if(currentUser?.id!==uid)return;
+ if(error)return chatState(error.message,true);
+ if(activeChat===id&&input.value.trim()===body)input.value='';
+ chatState('Message sent.');await refreshChat();
+ }catch(err){chatState(err.message,true);}finally{button.disabled=false;}
+};
+db.auth.onAuthStateChange((event,session)=>{
+ if(!session){activeChat=null;chatEpoch++;$('chatThreads').replaceChildren();$('chatHistory').replaceChildren();$('chatInput').value='';$('chatPanel').hidden=true;chatState('Sign in to view your private conversations.');}
+});
+chatTimer=setInterval(()=>{if(!document.hidden&&activeChat)refreshChat();},5000);
+</script></body></html>
