@@ -14,7 +14,7 @@
 <section id="offer"><div class="panel"><h2>Send Your Offer – Free</h2><h3 id="offerJobTitle"></h3><form id="offerForm"><label>Your Offer Price (£)</label><input id="offerPrice" type="number" min=".01" step=".01" required><label>Estimated Duration</label><input id="offerDuration" required><label>Message to Client</label><textarea id="offerMessage" required></textarea><button type="submit">Send Offer – Free</button><button type="button" onclick="showPage('work')">Cancel</button><p id="offerStatus"></p></form></div></section>
 <section id="applications"><h2>My Sent Offers</h2><p class="muted">Track the status of offers you have sent to clients.</p><div class="panel"><p>🟡 Pending – Waiting for the client.</p><p>🟢 Accepted – The client accepted your offer.</p><p>🔴 Rejected – The client declined your offer.</p></div><div id="applicationList"></div></section></main><footer>BuildConnect UK</footer>
 <script>
-const db=window.supabase.createClient('https://ecjssjrjhhykhkshmbyf.supabase.co','sb_publishable_3sVdGP9coiKUpvHtqP0nxw_PHiR2kMD');
+const db=window.supabase.createClient('https://ecjssjrjhhykhkshmbyf.supabase.co','sb_publishable_3sVdGP9coiKUpvHtqP0nxw_PHiR2kMD',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 let currentUser=null,allJobs=[],selectedJob=null,editingJob=null,recoveryMode=false,openOffers=new Set(),timer=null,checking=false;
 const hash=location.hash,query=location.search;
@@ -22,9 +22,9 @@ const recoveryLink=hash.includes('type=recovery')||query.includes('type=recovery
 function msg(id,t,err=false){$(id).textContent=t;$(id).className=t?(err?'error':'notice'):''}
 function showPage(id){if(recoveryMode)id='reset';document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo(0,0);if(id==='work')loadJobs();if(id==='mine')loadMine();if(id==='applications')loadApplications();if(id==='profile')loadProfile()}
 function authUI(){$('accountStatus').textContent=currentUser?'Signed in as '+currentUser.email:'Not logged in';$('authForms').style.display=currentUser?'none':'block';$('loggedActions').style.display=currentUser?'block':'none';if(!currentUser)$('offerBadge').style.display='none'}
-async function refreshUser(){const {data}=await db.auth.getSession();currentUser=data.session?.user||null;authUI();return currentUser}
+async function refreshUser(){const {data,error}=await db.auth.getSession();if(!error&&data.session?.user)currentUser=data.session.user;authUI();return currentUser}
 async function requireLogin(){if(!await refreshUser()){showPage('account');msg('authMessage','Please sign in first.',true);return false}return true}
-async function signIn(){const {error}=await db.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error)return msg('authMessage',error.message,true);await refreshUser();startChecks();showPage('home')}
+async function signIn(){const {data,error}=await db.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error)return msg('authMessage',error.message,true);if(!data.session?.user)return msg('authMessage','Sign-in could not be confirmed. Please try again.',true);currentUser=data.session.user;authUI();startChecks();showPage('home')}
 async function register(){const {error}=await db.auth.signUp({email:$('registerEmail').value.trim(),password:$('registerPassword').value});msg('authMessage',error?.message||'Check your email to confirm your account.',!!error)}
 async function signOut(){const {error}=await db.auth.signOut();if(error)return msg('authMessage',error.message,true);currentUser=null;openOffers.clear();authUI();showPage('home')}
 async function forgotPassword(){const email=$('loginEmail').value.trim();if(!email)return msg('authMessage','Enter your email first.',true);const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});msg('authMessage',error?.message||'Check your email for the reset link.',!!error)}
