@@ -195,11 +195,11 @@ $('chatForm').onsubmit=async e=>{
  const input=$('chatInput'),button=e.target.querySelector('button'),body=input.value.trim(),id=activeChat,uid=currentUser.id;
  if(!body||button.disabled)return;
  button.disabled=true;
- try{const {error}=await db.from('zidavo_messages').insert({conversation_id:id,sender_id:uid,body});
+ try{const {data:sent,error}=await db.from('zidavo_messages').insert({conversation_id:id,sender_id:uid,body}).select('id').single();
  if(currentUser?.id!==uid)return;
  if(error)return chatState(error.message,true);
  if(activeChat===id&&input.value.trim()===body)input.value='';
- chatState('Message sent.');await refreshChat();
+ chatState('Message sent.');await refreshChat();try{const {error:mailError}=await db.functions.invoke('send-chat-email',{body:{message_id:sent.id}});if(mailError)throw mailError;}catch(mailError){console.error('Chat email notification:',mailError);}
  }catch(err){chatState(err.message,true);}finally{button.disabled=false;}
 };
 db.auth.onAuthStateChange((event,session)=>{
