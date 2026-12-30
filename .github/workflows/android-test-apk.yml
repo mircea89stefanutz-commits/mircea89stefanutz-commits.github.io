@@ -93,7 +93,12 @@ jobs:
           ./gradlew bundleDebug --no-daemon
           bundle=app/build/outputs/bundle/debug/app-debug.aab
           test -s "$bundle"
-          jarsigner -verify "$bundle"
+          # Gradle's bundleDebug may be unsigned; explicitly sign with this runner's disposable debug key.
+          debug_keystore="$HOME/.android/debug.keystore"
+          test -f "$debug_keystore"
+          jarsigner -keystore "$debug_keystore" -storepass android -keypass android "$bundle" androiddebugkey
+          jarsigner -verify -keystore "$debug_keystore" -storepass android "$bundle" androiddebugkey | tee "$RUNNER_TEMP/zidavo-bundle-verify.txt"
+          grep -q "jar verified" "$RUNNER_TEMP/zidavo-bundle-verify.txt"
           keytool -printcert -jarfile "$bundle" | tee "$RUNNER_TEMP/zidavo-bundle-cert.txt"
           grep -q "Android Debug" "$RUNNER_TEMP/zidavo-bundle-cert.txt"
           python3 - "$bundle" <<'PY'
