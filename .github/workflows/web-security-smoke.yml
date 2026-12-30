@@ -1,0 +1,52 @@
+name: ZIDAVO web security smoke
+on:
+  push:
+    branches: [release/android-launch-prep]
+    paths: [index.html, .github/workflows/web-security-smoke.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check client security invariants and extract scripts
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import re
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.ids=[]; self.scripts=[]; self.current=None; self.meta=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a: self.ids.append(a['id'])
+                  if tag=='meta': self.meta.append(a)
+                  if tag=='script': self.current=[a,[]]
+              def handle_data(self,data):
+                  if self.current is not None: self.current[1].append(data)
+              def handle_endtag(self,tag):
+                  if tag=='script' and self.current is not None:
+                      self.scripts.append((self.current[0],''.join(self.current[1]))); self.current=None
+          s=Path('index.html').read_text()
+          p=Page(); p.feed(s)
+          assert len(p.ids)==len(set(p.ids)), 'Duplicate HTML IDs'
+          assert any(m.get('name')=='referrer' and m.get('content')=='no-referrer' for m in p.meta), 'Missing referrer policy'
+          assert not re.search(r'\b(?:innerHTML|outerHTML|insertAdjacentHTML|eval)\s*(?:=|\()',s), 'Unsafe HTML or eval sink'
+          assert not re.search(r'\bnew\s+Function\s*\(',s), 'Dynamic code construction'
+          assert not re.search(r'sb_secret_|service_role|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----',s,re.I), 'Potential secret in client'
+          assert 'sb_publishable_' in s, 'Expected public Supabase key'
+          assert all('service_role' not in x for x in p.ids)
+          assert {'profileForm','postForm','editForm','offerForm','chatForm','nCount','nList'}.issubset(p.ids), 'Required UI missing'
+          inline=[code for attrs,code in p.scripts if not attrs.get('src') and attrs.get('type','text/javascript') in ('text/javascript','application/javascript','module')]
+          assert inline, 'No inline application scripts found'
+          for i,code in enumerate(inline): Path('/tmp/zidavo-inline-'+str(i)+'.js').write_text(code)
+          Path('/tmp/zidavo-script-count').write_text(str(len(inline)))
+          print('Static checks passed; inline scripts:',len(inline))
+          PY
+          for file in /tmp/zidavo-inline-*.js; do node --check "$file"; done
