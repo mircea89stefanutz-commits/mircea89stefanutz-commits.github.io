@@ -148,17 +148,4 @@ jobs:
           disable-linux-hw-accel: false
           disable-animations: true
           script: |
-            set -euo pipefail
-            adb wait-for-device
-            adb shell getprop ro.build.version.sdk | tee "$RUNNER_TEMP/zidavo-emulator-api.txt"
-            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "35"
-            apk="$RUNNER_TEMP/zidavo-artifact/zidavo-test-debug.apk"
-            adb install -r "$apk"
-            adb shell pm path com.example.zidavo.test
-            adb shell monkey -p com.example.zidavo.test -c android.intent.category.LAUNCHER 1
-            sleep 8
-            adb shell dumpsys activity activities | grep -F "com.example.zidavo.test"
-            adb shell pidof com.example.zidavo.test
-            adb logcat -d -s AndroidRuntime:E > "$RUNNER_TEMP/zidavo-emulator-errors.txt"
-            if grep -E 'FATAL EXCEPTION|Process: com.example.zidavo.test' "$RUNNER_TEMP/zidavo-emulator-errors.txt"; then exit 1; fi
-            echo "Emulator smoke passed: installation, launch and no detected fatal runtime error."
+            bash -c "set -euo pipefail; adb wait-for-device; test \"$(adb shell getprop ro.build.version.sdk | tr -d '\\r')\" = 35; apk=\"$RUNNER_TEMP/zidavo-artifact/zidavo-test-debug.apk\"; test -s \"$apk\"; adb install -r \"$apk\"; adb shell pm path com.example.zidavo.test | grep -F package:; adb shell monkey -p com.example.zidavo.test -c android.intent.category.LAUNCHER 1; sleep 8; adb shell dumpsys activity activities | grep -F com.example.zidavo.test; adb shell pidof com.example.zidavo.test; adb logcat -d -s AndroidRuntime:E > \"$RUNNER_TEMP/zidavo-emulator-errors.txt\"; if grep -E 'FATAL EXCEPTION|Process: com.example.zidavo.test' \"$RUNNER_TEMP/zidavo-emulator-errors.txt\"; then exit 1; fi; echo 'Emulator smoke passed: installation, launch and no detected fatal runtime error.'"
