@@ -1,6 +1,15 @@
 # ZIDAVO Android — test build procedure
 
-Status: preparation only. Preflight run 52750855492 passed on 2026-12-30. No native package exists yet.
+Status: First disposable Android debug APK built successfully on 2026-12-30. This is a test artifact, not a production release.
+
+- Build run: https://github.com/mircea89stefanutz-commits/mircea89stefanutz-commits.github.io/actions/runs/52752665365
+- Artifact: `zidavo-android-test-debug` (ZIP containing `zidavo-test-debug.apk`, SHA256SUMS and package metadata).
+- Test-only package ID: `com.example.zidavo.test`.
+- GitHub reports artifact expiration: 2027-01-06 12:46 UTC.
+- CI preflight also passed. Physical-device testing and Digital Asset Links verification remain pending.
+- Production application ID, signing key and store submission remain unresolved.
+
+The successful CI build used an isolated GitHub runner and disposable Gradle debug signing. The manual procedure below remains an alternative, not a claim that the artifact was tested on a phone.
 
 ## Required before generation
 - Confirm an Android application ID owned by the publisher. Do not guess or reserve one here.
