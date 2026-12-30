@@ -25,7 +25,7 @@ REVOKE INSERT (id, title, description, location, budget, created_at, user_id)
   ON TABLE public.jobs FROM anon, authenticated;
 GRANT INSERT (title, description, location, budget, user_id)
   ON TABLE public.jobs TO authenticated;
-DO $
+DO $insert_check$
 BEGIN
   IF has_column_privilege('authenticated','public.jobs','id','INSERT')
      OR has_column_privilege('authenticated','public.jobs','created_at','INSERT')
@@ -34,5 +34,5 @@ BEGIN
      OR has_column_privilege('anon','public.jobs','title','INSERT') THEN
     RAISE EXCEPTION 'Unexpected jobs insert privileges';
   END IF;
-END $;
+END $insert_check$;
 COMMIT;
