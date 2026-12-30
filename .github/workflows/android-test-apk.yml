@@ -85,6 +85,32 @@ jobs:
           grep -q "com.example.zidavo.test" "$RUNNER_TEMP/zidavo-artifact/package-info.txt"
           sha256sum "$RUNNER_TEMP/zidavo-artifact/zidavo-test-debug.apk" | tee "$RUNNER_TEMP/zidavo-artifact/SHA256SUMS.txt"
           echo 'Disposable debug APK only. No Play release or verified Digital Asset Links.' > "$RUNNER_TEMP/zidavo-artifact/README.txt"
+      - name: Build and verify disposable debug Android App Bundle (not for Play upload)
+        shell: bash
+        working-directory: ${{ runner.temp }}/zidavo-android
+        run: |
+          set -euo pipefail
+          ./gradlew bundleDebug --no-daemon
+          bundle=app/build/outputs/bundle/debug/app-debug.aab
+          test -s "$bundle"
+          python3 - "$bundle" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.testzip() is None, 'Corrupt AAB'
+              names = set(z.namelist())
+              assert 'base/manifest/AndroidManifest.xml' in names
+              assert 'base/dex/classes.dex' in names
+          PY
+          mkdir -p "$RUNNER_TEMP/zidavo-bundle"
+          cp "$bundle" "$RUNNER_TEMP/zidavo-bundle/zidavo-test-debug.aab"
+          (cd "$RUNNER_TEMP/zidavo-bundle" && sha256sum zidavo-test-debug.aab > SHA256SUMS.txt)
+          echo 'Disposable debug-signed test bundle; not a Play Store release. Do not upload.' > "$RUNNER_TEMP/zidavo-bundle/README.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zidavo-android-test-bundle-debug
+          path: ${{ runner.temp }}/zidavo-bundle/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: zidavo-android-test-debug
