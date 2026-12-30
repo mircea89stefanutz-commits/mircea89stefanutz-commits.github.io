@@ -48,3 +48,22 @@ Do not skip PWA validation unless recording a specific failure for investigation
 - No release, upload, or store submission from this procedure.
 
 Official references: https://github.com/GoogleChromeLabs/bubblewrap/blob/main/packages/cli/README.md and https://developer.chrome.com/docs/android/trusted-web-activity/quick-start
+
+## Physical-device test checklist — APK 1.0-test
+
+Status: NOT EXECUTED. CI success is not a device test. Use disposable test accounts and avoid real customer information.
+
+| Test | Expected result | Actual |
+|---|---|---|
+| Install extracted debug APK | ZIDAVO Test opens | Pending |
+| Launch and sign in | Session established | Pending |
+| Home and job listings | Content loads and scrolls | Pending |
+| Submit or respond to a test offer | Correct state shown | Pending |
+| Private chat in both directions | Messages arrive and unread clears | Pending |
+| Android back button | Predictable navigation | Pending |
+| Keyboard, rotation, safe areas | Controls remain usable | Pending |
+| Disable network and reconnect | Offline behavior and recovery work | Pending |
+| Close and reopen | Session behavior is consistent | Pending |
+| Check browser toolbar | Record Custom Tab fallback; expected until association verified | Pending |
+
+Installation reference: download the ZIP from the successful Actions run, extract it, then install only zidavo-test-debug.apk on a trusted test device. Do not treat the debug signing key or test package ID as production credentials. If the APK is not offered for installation, record the exact device warning rather than disabling security protections indiscriminately. Record device model, Android version, date and observed failures before marking any test passed.
