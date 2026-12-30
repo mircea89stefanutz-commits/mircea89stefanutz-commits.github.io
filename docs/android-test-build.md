@@ -67,3 +67,14 @@ Status: NOT EXECUTED. CI success is not a device test. Use disposable test accou
 | Check browser toolbar | Record Custom Tab fallback; expected until association verified | Pending |
 
 Installation reference: download the ZIP from the successful Actions run, extract it, then install only zidavo-test-debug.apk on a trusted test device. Do not treat the debug signing key or test package ID as production credentials. If the APK is not offered for installation, record the exact device warning rather than disabling security protections indiscriminately. Record device model, Android version, date and observed failures before marking any test passed.
+
+
+## Verified disposable bundle — 30 December 2026
+
+- GitHub Actions run: https://github.com/mircea89stefanutz-commits/mircea89stefanutz-commits.github.io/actions/runs/52774033598 (success).
+- Commit: `99eac911a12f0d163e1e00fb9360610af92e5ef5`.
+- Debug APK and disposable debug-signed AAB uploaded as separate workflow artifacts.
+- Bundle signing and verification steps passed; release preflight run `52774033706` also passed.
+- AAB artifact: `zidavo-android-test-bundle-debug`, ID `18251080930`; archive digest `sha256:9a8a477b6c6a1bc1020133d575bec4734a6e894cfe04ffede68e0cf8e32220aa`.
+- APK artifact: `zidavo-android-test-debug`, ID `18250718269`; archive digest `sha256:217ec175e2dc436444cf5c2d58d9096fe83a9e428b4dca32635140d151a3eccd`.
+- These are test artifacts, not production-signed or authorized for Play submission. Physical device testing, production identity/signing, Digital Asset Links and Play Console remain release gates.
