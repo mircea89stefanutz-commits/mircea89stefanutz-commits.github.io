@@ -1,0 +1,37 @@
+name: Android release preflight
+on:
+  push:
+    branches: [release/android-launch-prep]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate local PWA inputs
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const m = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+          assert.equal(m.name,'ZIDAVO');
+          assert.equal(m.display,'standalone');
+          assert.equal(m.start_url,'./');
+          assert.equal(m.scope,'./');
+          const expected = [['icon-192.png',192,'any'],['icon-512.png',512,'any'],['icon-maskable-512.png',512,'maskable']];
+          for (const [file,size,purpose] of expected) {
+            assert(m.icons.some(i=>i.src===file && i.sizes===size+'x'+size && i.purpose===purpose),file);
+            const b=fs.readFileSync(file);
+            assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a',file);
+            assert.equal(b.readUInt32BE(16),size,file);
+            assert.equal(b.readUInt32BE(20),size,file);
+          }
+          for (const f of ['index.html','service-worker.js','offline.html','install.js']) assert(fs.statSync(f).size>0,f);
+          console.log('Local Android PWA inputs passed. No APK/AAB built.');
+          NODE
