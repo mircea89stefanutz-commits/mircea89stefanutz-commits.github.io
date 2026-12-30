@@ -31,8 +31,10 @@ showPage('home');
 function authUI(){$('accountStatus').textContent=currentUser?'Signed in as '+currentUser.email:'Not logged in';$('authForms').style.display=currentUser?'none':'block';$('loggedActions').style.display=currentUser?'block':'none';$('safetyTools').hidden=!currentUser;loadSafetyHistory(currentUser?.id)}
 async function refreshUser(){const {data,error}=await db.auth.getSession();if(!error&&data.session?.user)currentUser=data.session.user;authUI();return currentUser}
 async function requireLogin(){if(!await refreshUser()){showPage('account');msg('authMessage','Please sign in first.',true);return false}return true}
-let safetyHistoryVersion=0;
-async function loadSafetyHistory(userId){
+let safetyHistoryVersion=0, safetyHistoryUser=null;
+async function loadSafetyHistory(userId,force=false){
+ if(!force && safetyHistoryUser===userId)return;
+ safetyHistoryUser=userId;
  const version=++safetyHistoryVersion, list=$('safetyHistory'), note=$('safetyHistoryMessage');
  list.replaceChildren(); note.textContent=userId?'Loading requests…':'';
  if(!userId)return;
@@ -46,10 +48,10 @@ async function loadSafetyHistory(userId){
   for(const item of data){const li=document.createElement('li');li.textContent=(item.kind==='account_deletion'?'Account deletion':item.kind==='report'?'Report':'Privacy request')+' — '+(labels[item.status]||'Unknown')+' — '+new Date(item.created_at).toLocaleDateString();list.appendChild(li);}
  }catch(e){if(version===safetyHistoryVersion)note.textContent='Request status is temporarily unavailable. Please try again.';}
 }
-$('safetyRefresh').addEventListener('click',()=>loadSafetyHistory(currentUser?.id));
+$('safetyRefresh').addEventListener('click',()=>loadSafetyHistory(currentUser?.id,true));
 const safetyKind=$('safetyKind'), safetyConfirm=$('deletionConfirm'), safetySubmit=$('safetySubmit');
 safetyKind.addEventListener('change',()=>{$('deletionConfirmWrap').hidden=safetyKind.value!=='account_deletion';safetyConfirm.checked=false;msg('safetyMessage','')});
-safetySubmit.addEventListener('click',async()=>{if(safetySubmit.disabled)return;const kind=safetyKind.value,details=$('safetyDetails').value.trim();if(details.length<10||details.length>2000)return msg('safetyMessage','Please enter 10 to 2000 characters.',true);if(kind==='account_deletion'&&!safetyConfirm.checked)return msg('safetyMessage','Please confirm that you understand this is a request, not immediate deletion.',true);safetySubmit.disabled=true;try{if(!await requireLogin())return;const {error}=await db.from('zidavo_safety_requests').insert({kind,details});if(error)throw error;$('safetyDetails').value='';safetyConfirm.checked=false;msg('safetyMessage','Request submitted. It has not yet been processed. Your account remains active.');loadSafetyHistory(currentUser?.id)}catch(e){msg('safetyMessage','Request could not be submitted. Please try again.',true)}finally{safetySubmit.disabled=false}});
+safetySubmit.addEventListener('click',async()=>{if(safetySubmit.disabled)return;const kind=safetyKind.value,details=$('safetyDetails').value.trim();if(details.length<10||details.length>2000)return msg('safetyMessage','Please enter 10 to 2000 characters.',true);if(kind==='account_deletion'&&!safetyConfirm.checked)return msg('safetyMessage','Please confirm that you understand this is a request, not immediate deletion.',true);safetySubmit.disabled=true;try{if(!await requireLogin())return;const {error}=await db.from('zidavo_safety_requests').insert({kind,details});if(error)throw error;$('safetyDetails').value='';safetyConfirm.checked=false;msg('safetyMessage','Request submitted. It has not yet been processed. Your account remains active.');loadSafetyHistory(currentUser?.id,true)}catch(e){msg('safetyMessage','Request could not be submitted. Please try again.',true)}finally{safetySubmit.disabled=false}});
 async function signIn(){const {data,error}=await db.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error)return msg('authMessage',error.message,true);if(!data.session?.user)return msg('authMessage','Sign-in could not be confirmed. Please try again.',true);currentUser=data.session.user;authUI();showPage('home')}
 async function register(){const {data,error}=await db.auth.signUp({email:$('registerEmail').value.trim(),password:$('registerPassword').value,options:{emailRedirectTo:location.origin+location.pathname}});const result=error?error.message:data.session?'Account created. You are signed in.':'Check your email to confirm your account.';msg('authMessage',result,!!error)}
 async function signOut(){const {error}=await db.auth.signOut();if(error)return msg('authMessage',error.message,true);currentUser=null;resetProfileDraft();openOffers.clear();authUI();showPage('home')}
