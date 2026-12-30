@@ -5,6 +5,9 @@ Status: First disposable Android debug APK built successfully on 2026-12-30. Thi
 - Build run: https://github.com/mircea89stefanutz-commits/mircea89stefanutz-commits.github.io/actions/runs/52752665365
 - Artifact: `zidavo-android-test-debug` (ZIP containing `zidavo-test-debug.apk`, SHA256SUMS and package metadata).
 - Test-only package ID: `com.example.zidavo.test`.
+- Verified APK metadata: version `1.0-test`, version code `1`, min SDK `24`, target SDK `36`.
+- APK SHA-256: `44c7832f54e92d3e8f33b9edbc6e7546076c3674dc03bb33225c146982b939bb` (distinct from ZIP digest).
+- Verified from successful build job 163273259210; not yet verified on a physical device.
 - GitHub reports artifact expiration: 2027-01-06 12:46 UTC.
 - CI preflight also passed. Physical-device testing and Digital Asset Links verification remain pending.
 - Production application ID, signing key and store submission remain unresolved.
