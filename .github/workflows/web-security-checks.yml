@@ -1,0 +1,58 @@
+name: Web security regression checks
+on:
+  push:
+    branches: [release/android-launch-prep]
+    paths:
+      - index.html
+      - service-worker.js
+      - .github/workflows/web-security-checks.yml
+  pull_request:
+    paths:
+      - index.html
+      - service-worker.js
+      - .github/workflows/web-security-checks.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check security invariants and JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import re, subprocess
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.scripts=[]; self.current=None
+              def handle_starttag(self, tag, attrs):
+                  if tag=='script':
+                      self.current={'attrs':dict(attrs),'body':''}
+              def handle_data(self, data):
+                  if self.current is not None: self.current['body']+=data
+              def handle_endtag(self, tag):
+                  if tag=='script' and self.current is not None:
+                      self.scripts.append(self.current); self.current=None
+          html=Path('index.html').read_text()
+          parser=Scripts(); parser.feed(html)
+          assert re.search(r'<meta name="referrer" content="no-referrer">',html), 'Missing referrer policy'
+          for pattern in [r'\.innerHTML\s*=',r'\.outerHTML\s*=',r'\.insertAdjacentHTML\s*\(',r'\beval\s*\(',r'\bnew\s+Function\s*\(']:
+              assert not re.search(pattern,html), 'Unsafe HTML or dynamic code sink: '+pattern
+          for i,script in enumerate(parser.scripts):
+              if not script['attrs'].get('src'):
+                  p=Path('/tmp/zidavo-inline-'+str(i)+'.js'); p.write_text(script['body'])
+                  subprocess.run(['node','--check',str(p)],check=True)
+          subprocess.run(['node','--check','service-worker.js'],check=True)
+          sw=Path('service-worker.js').read_text()
+          assert 'r.method' in sw and "r.method!=='GET'" in sw, 'Service worker must only cache GET requests'
+          assert 'assets.includes(r.url)' in sw, 'Static cache allowlist missing'
+          assert 'sb_secret_' not in html and 'service_role' not in html, 'Potential privileged key in client'
+          print('Static security regression checks passed; not a penetration test.')
+          PY
