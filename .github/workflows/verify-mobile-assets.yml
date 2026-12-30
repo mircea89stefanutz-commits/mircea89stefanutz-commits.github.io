@@ -23,6 +23,19 @@ jobs:
             if [ "$attempt" = 5 ]; then echo "Public homepage unavailable or unexpected"; exit 1; fi
             sleep 10
           done
+          if curl --silent --show-error --location --max-time 20 "$base/.well-known/assetlinks.json" -o "$tmp/assetlinks.json"; then
+            python - "$tmp/assetlinks.json" <<'PY'
+          import json, pathlib, sys
+          p=pathlib.Path(sys.argv[1])
+          try:
+              data=json.loads(p.read_text())
+              print("Android Digital Asset Links: " + ("configured (review contents separately)" if isinstance(data,list) and data else "not configured"))
+          except (ValueError, OSError):
+              print("Android Digital Asset Links: not configured")
+          PY
+          else
+            echo "Android Digital Asset Links: unreachable"
+          fi
           curl --fail --silent --show-error --location --max-time 20 "$base/manifest.webmanifest" -o "$tmp/manifest.json"
           curl --fail --silent --show-error --location --max-time 20 "$base/service-worker.js" -o "$tmp/sw.js"
           curl --fail --silent --show-error --location --max-time 20 "$base/icon-192.png" -o "$tmp/icon-192.png"
