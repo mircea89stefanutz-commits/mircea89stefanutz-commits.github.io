@@ -94,13 +94,25 @@ db.auth.onAuthStateChange((event,session)=>{const nextUser=session?.user||null;i
 </script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(console.warn));}</script>
 <script>
 const bell = document.createElement('button');
-bell.innerHTML = '🔔 Notifications <span id="nCount"></span>';
+bell.append(document.createTextNode('🔔 Notifications '));
+const notificationCount = document.createElement('span');
+notificationCount.id = 'nCount';
+notificationCount.setAttribute('aria-live','polite');
+bell.append(notificationCount);
 bell.style.display = 'none';
 document.querySelector('nav').appendChild(bell);
 
 const nPage = document.createElement('section');
 nPage.id = 'notifications';
-nPage.innerHTML = '<div class="panel"><h2>Notifications</h2><div id="nList">Loading...</div></div>';
+const notificationPanel = document.createElement('div');
+notificationPanel.className = 'panel';
+const notificationHeading = document.createElement('h2');
+notificationHeading.textContent = 'Notifications';
+const notificationList = document.createElement('div');
+notificationList.id = 'nList';
+notificationList.textContent = 'Loading...';
+notificationPanel.append(notificationHeading, notificationList);
+nPage.append(notificationPanel);
 document.querySelector('main').appendChild(nPage);
 
 bell.onclick = () => {
