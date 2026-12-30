@@ -138,15 +138,7 @@ jobs:
           name: zidavo-android-test-debug
           path: ${{ runner.temp }}/zidavo-artifact/
           if-no-files-found: error
-          retention-days: 7      - name: Enable KVM hardware acceleration on Linux runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -r /dev/kvm && test -w /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -accel-check
+          retention-days: 7
       - name: Android emulator smoke test (no production accounts)
         uses: reactivecircus/android-emulator-runner@v2
         with:
