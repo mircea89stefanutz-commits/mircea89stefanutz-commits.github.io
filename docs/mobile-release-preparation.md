@@ -68,3 +68,18 @@ Work on branch `release/android-launch-prep`; do not deploy or merge to main unt
 
 ### Explicitly not done
 A disposable test package ID (`com.example.zidavo.test`), APK and debug-signed AAB have been generated. See `docs/android-test-build.md` for evidence. No production package ID or signing key has been established; no Digital Asset Links have been published, privacy policy approved, store account verified, payment made, or store submission initiated. Real-device testing remains outstanding.
+
+## iPhone parallel release work — 2026-12-30
+
+Decision: prepare iOS in parallel with Android. This is a planning and implementation gate, not evidence of an iOS build or Apple approval.
+
+1. Audit existing mobile UI on iPhone viewport and Safari: safe areas, keyboard, scrolling, back navigation, authentication and session recovery.
+2. Select an iOS implementation only after reviewing App Review 4.2 and the existing web functionality. A WKWebView shell alone is not assumed sufficient. Document the choice and its limitations.
+3. Define a concrete native value proposition: evaluate native navigation, accessibility, secure external link handling and device notification integration only if the backend delivery and consent are verified. Do not advertise unimplemented features.
+4. Verify account deletion initiation and actual backend processing, reporting, privacy policy and reviewer access. Existing request submission is not proof of deletion.
+5. Prepare a separate iOS project branch and CI validation once the implementation is chosen. No Apple signing credentials, paid services or production deployment without explicit approval.
+6. Test on a real iPhone or supported cloud device before submission. Simulator testing alone is not sufficient evidence for real-device behavior.
+7. Prepare TestFlight and App Store listing with genuine screenshots and accurate claims. Apple Developer enrollment, signing, distribution and review remain separate gates.
+8. Keep Android release work independent; do not delay a ready platform for the other. Record any Apple rejection or changes without weakening core privacy.
+
+Current evidence: Android emulator API 35 installed and explicitly launched the disposable package successfully (run 52830296748). Logs also showed Chrome first-run activity; fullscreen and verified origin are not established. iOS has no native project, build, device test, Apple account verification or submission yet.
