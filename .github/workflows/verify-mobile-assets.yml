@@ -61,7 +61,7 @@ jobs:
               assert name in icons and icons[name]['type']=='image/png', name
           assert 'maskable' in icons['icon-maskable-512.png']['purpose']
           apple=(root/'apple-touch-icon.png').read_bytes()
-          assert apple[:8]==b'\\x89PNG\\r\\n\\x1a\\n'
+          assert apple[:8]==bytes.fromhex('89504e470d0a1a0a'), 'Invalid Apple PNG signature'
           assert struct.unpack('>II',apple[16:24])==(180,180)
           sw=(root/'sw.js').read_text()
           assert 'addEventListener' in sw and 'fetch' in sw
