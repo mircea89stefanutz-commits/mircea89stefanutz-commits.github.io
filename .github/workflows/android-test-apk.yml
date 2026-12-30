@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/zidavo-android"
-          npm install --prefix "$RUNNER_TEMP/bubblewrap" @bubblewrap/cli
+          npm install --prefix "$RUNNER_TEMP/bubblewrap" @bubblewrap/cli@1.28.1
           "$RUNNER_TEMP/bubblewrap/node_modules/.bin/bubblewrap" --version
           node <<'NODE'
           const fs = require('fs');
@@ -54,6 +54,8 @@ jobs:
           set -euo pipefail
           "$RUNNER_TEMP/bubblewrap/node_modules/.bin/bubblewrap" update --skipVersionUpgrade
           test -f gradlew
+          grep -Eq 'targetSdkVersion[[:space:]]+36' app/build.gradle
+          grep -q 'com.example.zidavo.test' app/build.gradle
           chmod +x gradlew
       - name: Build installable debug APK (disposable Gradle debug signing)
         shell: bash
@@ -66,6 +68,9 @@ jobs:
           test -n "$apk"
           mkdir -p "$RUNNER_TEMP/zidavo-artifact"
           cp "$apk" "$RUNNER_TEMP/zidavo-artifact/zidavo-test-debug.apk"
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          "$aapt" dump badging "$apk" | tee "$RUNNER_TEMP/zidavo-artifact/package-info.txt"
+          grep -q "com.example.zidavo.test" "$RUNNER_TEMP/zidavo-artifact/package-info.txt"
           sha256sum "$RUNNER_TEMP/zidavo-artifact/zidavo-test-debug.apk" | tee "$RUNNER_TEMP/zidavo-artifact/SHA256SUMS.txt"
           echo 'Disposable debug APK only. No Play release or verified Digital Asset Links.' > "$RUNNER_TEMP/zidavo-artifact/README.txt"
       - uses: actions/upload-artifact@v4
