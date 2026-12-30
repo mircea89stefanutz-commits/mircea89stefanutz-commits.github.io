@@ -1,8 +1,6 @@
 name: Generate ZIDAVO app icons
 on:
-  workflow_run:
-    workflows: ["Deploy ZIDAVO to GitHub Pages"]
-    types: [completed]
+  workflow_dispatch:
 permissions:
   contents: write
   pages: write
@@ -12,7 +10,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   icons:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -48,14 +45,24 @@ jobs:
           p.write_text(s)
           PY
       - name: Commit generated assets
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png manifest.webmanifest index.html
-          git diff --cached --quiet || (git commit -m "Generate PNG launcher icons for iOS and Android" && git push)
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Generate PNG launcher icons for iOS and Android"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.commit.outputs.changed == 'true'
+        uses: actions/configure-pages@v5
+      - if: steps.commit.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: .
       - id: deployment
+        if: steps.commit.outputs.changed == 'true'
         uses: actions/deploy-pages@v4
