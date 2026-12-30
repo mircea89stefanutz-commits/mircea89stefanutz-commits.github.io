@@ -29,6 +29,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/zidavo-android"
           npm install --prefix "$RUNNER_TEMP/bubblewrap" @bubblewrap/cli@1.28.1
+          "$RUNNER_TEMP/bubblewrap/node_modules/.bin/bubblewrap" updateConfig --jdkPath="$JAVA_HOME" --androidSdkPath="$ANDROID_HOME"
           "$RUNNER_TEMP/bubblewrap/node_modules/.bin/bubblewrap" --version
           node <<'NODE'
           const fs = require('fs');
