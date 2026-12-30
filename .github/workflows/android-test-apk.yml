@@ -93,6 +93,9 @@ jobs:
           ./gradlew bundleDebug --no-daemon
           bundle=app/build/outputs/bundle/debug/app-debug.aab
           test -s "$bundle"
+          jarsigner -verify "$bundle"
+          keytool -printcert -jarfile "$bundle" | tee "$RUNNER_TEMP/zidavo-bundle-cert.txt"
+          grep -q "Android Debug" "$RUNNER_TEMP/zidavo-bundle-cert.txt"
           python3 - "$bundle" <<'PY'
           import sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as z:
