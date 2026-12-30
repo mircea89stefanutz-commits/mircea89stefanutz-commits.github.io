@@ -91,11 +91,14 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew bundleDebug --no-daemon
-          bundle=app/build/outputs/bundle/debug/app-debug.aab
-          test -s "$bundle"
-          # Gradle's bundleDebug may be unsigned; explicitly sign with this runner's disposable debug key.
-          debug_keystore="$HOME/.android/debug.keystore"
-          test -f "$debug_keystore"
+          echo "Locating generated bundle"
+          find app/build/outputs -type f -name '*.aab' -print
+          bundle=$(find app/build/outputs/bundle -type f -name '*.aab' -print -quit)
+          test -n "$bundle" && test -s "$bundle"
+          # Create an explicit disposable test-only key, independent of Gradle's debug key location.
+          debug_keystore="$RUNNER_TEMP/zidavo-disposable-bundle.keystore"
+          keytool -genkeypair -keystore "$debug_keystore" -storetype JKS -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 30
+          test -s "$debug_keystore"
           jarsigner -keystore "$debug_keystore" -storepass android -keypass android "$bundle" androiddebugkey
           jarsigner -verify -keystore "$debug_keystore" -storepass android "$bundle" androiddebugkey | tee "$RUNNER_TEMP/zidavo-bundle-verify.txt"
           grep -q "jar verified" "$RUNNER_TEMP/zidavo-bundle-verify.txt"
