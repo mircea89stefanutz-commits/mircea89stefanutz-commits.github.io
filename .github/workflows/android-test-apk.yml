@@ -2,7 +2,9 @@ name: Android disposable test APK
 on:
   push:
     branches: [release/android-launch-prep]
-    paths: ['.github/workflows/android-test-apk.yml']
+    paths:
+      - '.github/workflows/android-test-apk.yml'
+      - 'docs/android-test-build.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -136,7 +138,7 @@ jobs:
           name: zidavo-android-test-debug
           path: ${{ runner.temp }}/zidavo-artifact/
           if-no-files-found: error
-          retention-days: 7      - name: Enable KVM hardware acceleration
+          retention-days: 7      - name: Enable KVM hardware acceleration on Linux runner
         shell: bash
         run: |
           set -euo pipefail
