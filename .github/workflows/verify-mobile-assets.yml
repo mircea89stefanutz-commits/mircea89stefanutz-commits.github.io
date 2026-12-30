@@ -28,6 +28,11 @@ jobs:
           curl --fail --silent --show-error --location --max-time 20 "$base/icon-192.png" -o "$tmp/icon-192.png"
           curl --fail --silent --show-error --location --max-time 20 "$base/icon-512.png" -o "$tmp/icon-512.png"
           curl --fail --silent --show-error --location --max-time 20 "$base/icon-maskable-512.png" -o "$tmp/maskable.png"
+          for asset in install.js offline.html apple-touch-icon.png; do
+            curl --fail --silent --show-error --location --max-time 20 "$base/$asset" -o "$tmp/$asset"
+          done
+          grep -q 'offline' "$tmp/offline.html"
+          grep -q 'addEventListener' "$tmp/install.js"
           python - "$tmp" <<'PY'
           import json, pathlib, struct, sys
           root=pathlib.Path(sys.argv[1])
@@ -42,7 +47,12 @@ jobs:
               assert struct.unpack('>II',data[16:24])==(size,size), name
               assert name in icons and icons[name]['type']=='image/png', name
           assert 'maskable' in icons['icon-maskable-512.png']['purpose']
+          apple=(root/'apple-touch-icon.png').read_bytes()
+          assert apple[:8]==b'\\x89PNG\\r\\n\\x1a\\n'
+          assert struct.unpack('>II',apple[16:24])==(180,180)
           sw=(root/'sw.js').read_text()
           assert 'addEventListener' in sw and 'fetch' in sw
+          for asset in ('offline.html','install.js','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png'):
+              assert asset in sw, asset
           print('Published homepage, manifest, service worker and Android icons verified.')
           PY
