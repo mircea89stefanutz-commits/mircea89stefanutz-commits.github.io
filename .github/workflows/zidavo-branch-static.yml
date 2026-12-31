@@ -75,5 +75,8 @@ jobs:
           assert.match(mine,/if\(epoch!==mineEpoch\|\|currentUser\?\.id!==uid\)return;/);
           const applications=line("async function loadApplications()");
           assert.equal((applications.match(/if\(epoch!==applicationsEpoch\|\|currentUser\?\.id!==uid\)return;/g)||[]).length,2);
+          const chat=h.slice(h.indexOf('async function refreshChat(){'),h.indexOf("$('chatForm').onsubmit="));
+          assert.ok(chat.includes('epoch=++chatRefreshEpoch'),'chat refresh generation');
+          assert.equal((chat.match(/epoch!==chatRefreshEpoch/g)||[]).length,2,'chat stale response guards');
           console.log('Critical source safeguards present (not browser or database tests)');
           NODE
