@@ -83,5 +83,8 @@ jobs:
           assert.ok(offersCheck.includes('if(checking===user)return;checking=user;'),'per-account offer polling');
           assert.ok(offersCheck.includes('finally{if(checking===user)checking=false}'),'owner-only polling unlock');
           assert.ok(offersCheck.includes('if(currentUser?.id!==user)return;'),'stale offer badge guard');
+          const chatAccount=h.slice(h.indexOf('let chatAccountId=null;'),h.indexOf('chatTimer=setInterval'));
+          assert.ok(chatAccount.includes('if(chatAccountId===nextId)return;'),'same-account chat preservation');
+          for(const token of ['chatEpoch++;chatRefreshEpoch++;',"$('chatThreads').replaceChildren();","$('chatHistory').replaceChildren();","$('chatInput').value='';","$('chatTitle').textContent='';","$('chatPanel').hidden=true;","if(currentUser?.id===nextId"]) assert.ok(chatAccount.includes(token),'chat account isolation '+token);
           console.log('Critical source safeguards present (not browser or database tests)');
           NODE
