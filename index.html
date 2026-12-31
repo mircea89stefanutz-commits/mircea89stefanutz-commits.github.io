@@ -224,13 +224,14 @@ async function loadChats(){
  chatState('Private conversation');
  await refreshChat();
 }
+let chatRefreshEpoch=0;
 async function refreshChat(){
  if(!activeChat||!currentUser||!$('messages').classList.contains('active'))return;
- const id=activeChat,uid=currentUser.id;
+ const id=activeChat,uid=currentUser.id,epoch=++chatRefreshEpoch;
  const {data,error}=await db.from('zidavo_messages').select('id,sender_id,body,created_at,read_at').eq('conversation_id',id).order('id');
- if(activeChat!==id||currentUser?.id!==uid)return;
+ if(activeChat!==id||currentUser?.id!==uid||epoch!==chatRefreshEpoch)return;
  if(error)return chatState(error.message,true);
- const unread=(data||[]).filter(m=>m.sender_id!==uid&&m.read_at===null).map(m=>m.id);if(unread.length){const mark=await db.rpc('zidavo_mark_messages_read',{p_message_ids:unread});if(mark.error)console.error('Mark read:',mark.error);await checkPrivateUnread();if(activeChat!==id||currentUser?.id!==uid)return;}
+ const unread=(data||[]).filter(m=>m.sender_id!==uid&&m.read_at===null).map(m=>m.id);if(unread.length){const mark=await db.rpc('zidavo_mark_messages_read',{p_message_ids:unread});if(mark.error)console.error('Mark read:',mark.error);await checkPrivateUnread();if(activeChat!==id||currentUser?.id!==uid||epoch!==chatRefreshEpoch)return;}
  const history=$('chatHistory');history.replaceChildren();
  if(!data?.length)history.append(el('p','No messages yet.'));
  for(const m of data||[]){const item=el('div','', m.sender_id===uid?'chat-bubble chat-own':'chat-bubble chat-other');item.append(el('strong',m.sender_id===uid?'You':'Other participant'),el('p',m.body,'message'),el('small',new Date(m.created_at).toLocaleString('en-GB')));history.append(item);}
