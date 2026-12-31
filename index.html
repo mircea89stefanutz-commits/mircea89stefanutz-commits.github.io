@@ -244,7 +244,7 @@ $('chatForm').onsubmit=async e=>{
  try{const {data:sent,error}=await db.from('zidavo_messages').insert({conversation_id:id,sender_id:uid,body}).select('id').single();
  if(currentUser?.id!==uid||activeChat!==id)return;
  if(error)return chatState(error.message,true);
- db.functions.invoke('send-chat-email',{body:{message_id:sent.id}}).then(({error})=>{if(error)console.warn('Email notification:',error);}).catch(e=>console.warn('Email notification:',e));
+ db.functions.invoke('send-chat-email',{body:{message_id:sent.id}}).then(({error})=>{if(error){console.warn('Email notification:',error);if(currentUser?.id===uid&&activeChat===id)chatState('Message sent, but the email notification could not be delivered. Open Messages to read it.',true);}}).catch(e=>{console.warn('Email notification:',e);if(currentUser?.id===uid&&activeChat===id)chatState('Message sent, but the email notification could not be delivered. Open Messages to read it.',true);});
  if(activeChat!==id)return;
  if(input.value.trim()===body)input.value='';
  chatState('Message sent.');await refreshChat();
