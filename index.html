@@ -250,8 +250,12 @@ $('chatForm').onsubmit=async e=>{
  chatState('Message sent.');await refreshChat();
  }catch(err){if(currentUser?.id===uid&&activeChat===id)chatState(err.message,true);}finally{button.disabled=false;}
 };
+let chatAccountId=null;
 db.auth.onAuthStateChange((event,session)=>{
- if(!session){activeChat=null;chatEpoch++;$('chatThreads').replaceChildren();$('chatHistory').replaceChildren();$('chatInput').value='';$('chatPanel').hidden=true;chatState('Sign in to view your private conversations.');}
+ const nextId=session?.user?.id||null;
+ if(chatAccountId===nextId)return;
+ chatAccountId=nextId;activeChat=null;chatEpoch++;chatRefreshEpoch++;$('chatThreads').replaceChildren();$('chatHistory').replaceChildren();$('chatInput').value='';$('chatTitle').textContent='';$('chatPanel').hidden=true;chatState(nextId?'Loading conversations...':'Sign in to view your private conversations.');
+ if(nextId)setTimeout(()=>{if(currentUser?.id===nextId&&$('messages').classList.contains('active'))loadChats();},0);
 });
 chatTimer=setInterval(()=>{if(!document.hidden&&activeChat)refreshChat();},5000);
 </script><script src="./install.js" defer></script></body></html>
