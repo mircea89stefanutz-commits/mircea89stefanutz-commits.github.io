@@ -242,9 +242,10 @@ $('chatForm').onsubmit=async e=>{
  if(currentUser?.id!==uid)return;
  if(error)return chatState(error.message,true);
  db.functions.invoke('send-chat-email',{body:{message_id:sent.id}}).then(({error})=>{if(error)console.warn('Email notification:',error);}).catch(e=>console.warn('Email notification:',e));
- if(activeChat===id&&input.value.trim()===body)input.value='';
+ if(activeChat!==id)return;
+ if(input.value.trim()===body)input.value='';
  chatState('Message sent.');await refreshChat();
- }catch(err){chatState(err.message,true);}finally{button.disabled=false;}
+ }catch(err){if(currentUser?.id===uid&&activeChat===id)chatState(err.message,true);}finally{button.disabled=false;}
 };
 db.auth.onAuthStateChange((event,session)=>{
  if(!session){activeChat=null;chatEpoch++;$('chatThreads').replaceChildren();$('chatHistory').replaceChildren();$('chatInput').value='';$('chatPanel').hidden=true;chatState('Sign in to view your private conversations.');}
