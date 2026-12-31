@@ -67,5 +67,13 @@ jobs:
           assert.match(safety,/if\(currentUser\?\.id!==uid\)return;if\(error\)throw error;/);
           assert.match(safety,/finally\{safetySubmit\.disabled=false\}/);
           assert.match(refresh,/currentUser=error\?null:/);
+          const auth=line("db.auth.onAuthStateChange((event,session)=>{");
+          assert.match(auth,/mineEpoch\+\+;applicationsEpoch\+\+/);
+          assert.match(auth,/\$\('mineList'\)\.replaceChildren\(\);\$\('applicationList'\)\.replaceChildren\(\)/);
+          assert.match(auth,/setTimeout\(\(\)=>\{if\(currentUser\?\.id!==nextUser\.id\)return;/);
+          const mine=line("async function loadMine()");
+          assert.match(mine,/if\(epoch!==mineEpoch\|\|currentUser\?\.id!==uid\)return;/);
+          const applications=line("async function loadApplications()");
+          assert.equal((applications.match(/if\(epoch!==applicationsEpoch\|\|currentUser\?\.id!==uid\)return;/g)||[]).length,2);
           console.log('Critical source safeguards present (not browser or database tests)');
           NODE
