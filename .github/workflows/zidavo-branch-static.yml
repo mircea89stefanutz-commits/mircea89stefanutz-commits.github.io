@@ -24,6 +24,27 @@ jobs:
           for(const f of ['install.js','service-worker.js','supabase-config.js']) new vm.Script(fs.readFileSync(f,'utf8'),{filename:f});
           console.log('Syntax OK: '+scripts.length+' inline and 3 standalone scripts');
           NODE
+      - name: Test Supabase configuration fallback and injection
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const source=fs.readFileSync('supabase-config.js','utf8');
+          const run=(initial)=>{const window={...(initial||{})};vm.runInNewContext(source,{window});return window.ZIDAVO_SUPABASE_CONFIG};
+          const production=run();
+          assert.equal(production.url,'https://ecjssjrjhhykhkshmbyf.supabase.co');
+          assert.match(production.publishableKey,/^sb_publishable_/);
+          assert.ok(Object.isFrozen(production),'fallback config is immutable');
+          const staging=run({ZIDAVO_SUPABASE_CONFIG:{url:'https://wmcneaxwgdglpiwyaqso.supabase.co',publishableKey:'sb_publishable_staging-test'}});
+          assert.equal(staging.url,'https://wmcneaxwgdglpiwyaqso.supabase.co');
+          assert.equal(staging.publishableKey,'sb_publishable_staging-test');
+          for(const invalid of [
+            {url:'http://wmcneaxwgdglpiwyaqso.supabase.co',publishableKey:'sb_publishable_test'},
+            {url:'https://example.com',publishableKey:'sb_publishable_test'},
+            {url:'https://wmcneaxwgdglpiwyaqso.supabase.co',publishableKey:'service_role_secret'}
+          ]) assert.throws(()=>run({ZIDAVO_SUPABASE_CONFIG:invalid}),/Invalid ZIDAVO Supabase public configuration/);
+          console.log('Supabase config fallback, staging injection, immutability and invalid-input rejection OK');
+          NODE
+
       - name: Check manifest and referenced local assets
         run: |
           python - <<'PY'
