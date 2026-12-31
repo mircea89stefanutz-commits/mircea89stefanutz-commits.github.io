@@ -79,5 +79,9 @@ jobs:
           assert.ok(chat.includes('epoch=++chatRefreshEpoch'),'chat refresh generation');
           assert.equal((chat.match(/epoch!==chatRefreshEpoch/g)||[]).length,2,'chat stale response guards');
           for(const token of ["$('offerBadge').textContent='';","$('offerBadge').style.display='none';","$('chatBadge').textContent='';","openOffers.clear();"]) assert.ok(auth.includes(token),'account badge reset '+token);
+          const offersCheck=line('async function checkOffers()');
+          assert.ok(offersCheck.includes('if(checking===user)return;checking=user;'),'per-account offer polling');
+          assert.ok(offersCheck.includes('finally{if(checking===user)checking=false}'),'owner-only polling unlock');
+          assert.ok(offersCheck.includes('if(currentUser?.id!==user)return;'),'stale offer badge guard');
           console.log('Critical source safeguards present (not browser or database tests)');
           NODE
