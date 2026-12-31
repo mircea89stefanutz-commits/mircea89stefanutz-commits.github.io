@@ -78,5 +78,6 @@ jobs:
           const chat=h.slice(h.indexOf('async function refreshChat(){'),h.indexOf("$('chatForm').onsubmit="));
           assert.ok(chat.includes('epoch=++chatRefreshEpoch'),'chat refresh generation');
           assert.equal((chat.match(/epoch!==chatRefreshEpoch/g)||[]).length,2,'chat stale response guards');
+          for(const token of ["$('offerBadge').textContent='';","$('offerBadge').style.display='none';","$('chatBadge').textContent='';","openOffers.clear();"]) assert.ok(auth.includes(token),'account badge reset '+token);
           console.log('Critical source safeguards present (not browser or database tests)');
           NODE
