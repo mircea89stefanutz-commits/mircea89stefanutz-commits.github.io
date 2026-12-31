@@ -63,7 +63,8 @@ jobs:
             assert.match(s,/finally\{b\.disabled=false\}/,name+' unlock');
           }
           assert.match(offer,/currentUser\?\.id!==uid\|\|selectedJob\?\.id!==job\.id/);
-          assert.match(safety,/safetySubmit\.disabled=true;try\{/);
+          assert.match(safety,/safetySubmit\.disabled=true;let uid;try\{/);
+          assert.match(safety,/if\(currentUser\?\.id!==uid\)return;if\(error\)throw error;/);
           assert.match(safety,/finally\{safetySubmit\.disabled=false\}/);
           assert.match(refresh,/currentUser=error\?null:/);
           console.log('Critical source safeguards present (not browser or database tests)');
