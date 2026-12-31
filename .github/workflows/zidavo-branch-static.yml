@@ -67,7 +67,7 @@ jobs:
           assert.match(safety,/if\(currentUser\?\.id!==uid\)return;if\(error\)throw error;/);
           assert.match(safety,/finally\{safetySubmit\.disabled=false\}/);
           assert.match(refresh,/currentUser=error\?null:/);
-          const auth=line("db.auth.onAuthStateChange((event,session)=>{");
+          const auth=h.split('\n').find(s=>s.startsWith("db.auth.onAuthStateChange((event,session)=>{")&&s.includes("const accountChanged="));assert.ok(auth,"account-change callback");
           assert.match(auth,/mineEpoch\+\+;applicationsEpoch\+\+/);
           assert.match(auth,/\$\('mineList'\)\.replaceChildren\(\);\$\('applicationList'\)\.replaceChildren\(\)/);
           assert.match(auth,/setTimeout\(\(\)=>\{if\(currentUser\?\.id!==nextUser\.id\)return;/);
