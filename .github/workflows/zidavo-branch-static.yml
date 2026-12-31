@@ -35,7 +35,14 @@ jobs:
           for icon in m['icons']:
               p=root/icon['src'].removeprefix('./')
               assert p.is_file(), p
-              assert p.read_bytes().startswith(bytes.fromhex('89504e470d0a1a0a')), p
+              data=p.read_bytes()
+              if icon['type']=='image/png':
+                  assert data.startswith(bytes.fromhex('89504e470d0a1a0a')), p
+              elif icon['type']=='image/svg+xml':
+                  import xml.etree.ElementTree as ET
+                  assert ET.fromstring(data).tag=='{http://www.w3.org/2000/svg}svg', p
+              else:
+                  raise AssertionError('Unsupported icon type: '+icon['type'])
           for name in ('offline.html','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png'):
               assert (root/name).is_file(), name
           print('Manifest and local assets OK')
