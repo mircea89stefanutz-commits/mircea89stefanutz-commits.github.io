@@ -242,7 +242,7 @@ $('chatForm').onsubmit=async e=>{
  if(!body||button.disabled)return;
  button.disabled=true;
  try{const {data:sent,error}=await db.from('zidavo_messages').insert({conversation_id:id,sender_id:uid,body}).select('id').single();
- if(currentUser?.id!==uid)return;
+ if(currentUser?.id!==uid||activeChat!==id)return;
  if(error)return chatState(error.message,true);
  db.functions.invoke('send-chat-email',{body:{message_id:sent.id}}).then(({error})=>{if(error)console.warn('Email notification:',error);}).catch(e=>console.warn('Email notification:',e));
  if(activeChat!==id)return;
