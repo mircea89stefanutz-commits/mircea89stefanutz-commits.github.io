@@ -86,5 +86,8 @@ jobs:
           const chatAccount=h.slice(h.indexOf('let chatAccountId=null;'),h.indexOf('chatTimer=setInterval'));
           assert.ok(chatAccount.includes('if(chatAccountId===nextId)return;'),'same-account chat preservation');
           for(const token of ['chatEpoch++;chatRefreshEpoch++;',"$('chatThreads').replaceChildren();","$('chatHistory').replaceChildren();","$('chatInput').value='';","$('chatTitle').textContent='';","$('chatPanel').hidden=true;","if(currentUser?.id===nextId"]) assert.ok(chatAccount.includes(token),'chat account isolation '+token);
+          const send=h.slice(h.indexOf("$('chatForm').onsubmit="),h.indexOf('let chatAccountId=null;'));
+          assert.ok(send.indexOf('if(currentUser?.id!==uid||activeChat!==id)return;')>=0,'stale send response guard');
+          assert.ok(send.indexOf('if(currentUser?.id!==uid||activeChat!==id)return;')<send.indexOf('if(error)return chatState'),'guard before send error');
           console.log('Critical source safeguards present (not browser or database tests)');
           NODE
