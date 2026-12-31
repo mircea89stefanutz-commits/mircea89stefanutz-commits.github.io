@@ -63,7 +63,7 @@ jobs:
           apple=(root/'apple-touch-icon.png').read_bytes()
           assert apple[:8]==bytes.fromhex('89504e470d0a1a0a'), 'Invalid Apple PNG signature'
           assert struct.unpack('>II',apple[16:24])==(180,180)
-          sw=(root/'sw.js').read_text()
+          sw=(root/'service-worker.js').read_text()
           assert 'addEventListener' in sw and 'fetch' in sw
           for asset in ('offline.html','install.js','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png'):
               assert asset in sw, asset
