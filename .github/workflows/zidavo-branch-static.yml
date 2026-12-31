@@ -21,7 +21,7 @@ jobs:
           const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>! /\bsrc\s*=/.test(m[1]) && m[2].trim());
           if(scripts.length!==4) throw Error('Unexpected inline script count: '+scripts.length);
           scripts.forEach((m,i)=>new vm.Script(m[2],{filename:'index-inline-'+i+'.js'}));
-          for(const f of ['install.js','service-worker.js']) new vm.Script(fs.readFileSync(f,'utf8'),{filename:f});
+          for(const f of ['install.js','service-worker.js','supabase-config.js']) new vm.Script(fs.readFileSync(f,'utf8'),{filename:f});
           console.log('Syntax OK: '+scripts.length+' inline and 2 standalone scripts');
           NODE
       - name: Check manifest and referenced local assets
@@ -67,6 +67,8 @@ jobs:
           assert.match(safety,/if\(currentUser\?\.id!==uid\)return;if\(error\)throw error;/);
           assert.match(safety,/finally\{safetySubmit\.disabled=false\}/);
           assert.match(refresh,/currentUser=error\?null:/);
+          assert.ok(h.indexOf('<script src="./supabase-config.js"></script>')<h.indexOf('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>'),'Supabase config loads before client');
+          assert.match(h,/createClient\(window\.ZIDAVO_SUPABASE_CONFIG\.url,window\.ZIDAVO_SUPABASE_CONFIG\.publishableKey/,'client uses environment config');
           const auth=h.split('\n').find(s=>s.startsWith("db.auth.onAuthStateChange((event,session)=>{")&&s.includes("const accountChanged="));assert.ok(auth,"account-change callback");
           assert.match(auth,/mineEpoch\+\+;applicationsEpoch\+\+/);
           assert.match(auth,/\$\('mineList'\)\.replaceChildren\(\);\$\('applicationList'\)\.replaceChildren\(\)/);
