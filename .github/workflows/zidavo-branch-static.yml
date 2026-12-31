@@ -89,5 +89,7 @@ jobs:
           const send=h.slice(h.indexOf("$('chatForm').onsubmit="),h.indexOf('let chatAccountId=null;'));
           assert.ok(send.indexOf('if(currentUser?.id!==uid||activeChat!==id)return;')>=0,'stale send response guard');
           assert.ok(send.indexOf('if(currentUser?.id!==uid||activeChat!==id)return;')<send.indexOf('if(error)return chatState'),'guard before send error');
+          assert.match(send,/Message sent, but the email notification could not be delivered/,'visible email delivery failure');
+          assert.match(send,/currentUser\?\.id===uid&&activeChat===id/g,'email failure feedback scoped to active account and chat');
           console.log('Critical source safeguards present (not browser or database tests)');
           NODE
