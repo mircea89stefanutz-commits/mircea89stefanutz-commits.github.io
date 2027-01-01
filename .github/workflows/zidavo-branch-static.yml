@@ -97,6 +97,10 @@ jobs:
           assert.match(h,/\{account_deletion:'Account deletion',report:'Report',privacy_request:'Privacy request'\}\[item\.kind\]\|\|'Other request'/,'unknown safety request kinds are not mislabeled as privacy requests');
           assert.match(h,/labels\[item\.status\]\|\|'Status unavailable'/,'unknown safety statuses are explicit');
           assert.match(refresh,/currentUser=error\?null:/);
+          const register=line('async function register()');
+          assert.match(register,/!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\/\.test\(email\)/,'registration validates email before sign-up');
+          assert.match(register,/password\.length<6/,'registration validates minimum password length before sign-up');
+          assert.ok(register.indexOf('password.length<6')<register.indexOf('db.auth.signUp'),'registration validation runs before Supabase request');
           assert.ok(h.indexOf('<script src="./supabase-config.js"></script>')<h.indexOf('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>'),'Supabase config loads before client');
           assert.match(h,/createClient\(window\.ZIDAVO_SUPABASE_CONFIG\.url,window\.ZIDAVO_SUPABASE_CONFIG\.publishableKey/,'client uses environment config');
           const auth=h.split('\n').find(s=>s.startsWith("db.auth.onAuthStateChange((event,session)=>{")&&s.includes("const accountChanged="));assert.ok(auth,"account-change callback");
