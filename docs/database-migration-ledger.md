@@ -90,6 +90,18 @@ This snapshot is a factual record of the remote migration tables, not a claim th
 - The extension catalog reports 28 extension-owned catalog dependencies for `pg_net`. This is not evidence that moving the extension is safe; do not run `ALTER EXTENSION ... SET SCHEMA` without a supported Supabase migration path and a dependency/operational review.
 - The production linter still reports seven FK indexes as unused immediately after creation. This is expected on very small/quiet tables and is not a reason to remove indexes that provide FK leading-column coverage.
 
+### RPC execution-grant comparison (2027-01-01)
+
+A direct catalog comparison of the three application RPCs found an environment-specific ACL difference:
+
+| RPC | Staging execute roles | Production execute roles |
+|---|---|---|
+| `respond_to_offer` | `authenticated, postgres, service_role` | `authenticated, postgres` |
+| `zidavo_mark_messages_read` | `authenticated, postgres, service_role` | `authenticated, postgres` |
+| `zidavo_start_chat` | `authenticated, postgres, service_role` | `authenticated, postgres` |
+
+The browser application invokes these RPCs through the signed-in Supabase client, so its observed call path uses the `authenticated` grant in both environments. The extra `service_role` grants in staging are not needed by the inspected browser call sites. They were not changed: confirm whether any trusted backend integration depends on them before attempting to align or revoke grants. The three functions retain their caller/participant checks and empty `search_path` in both environments.
+
 ## Important limitations
 
 Authenticated end-to-end tests using dedicated client and tradesperson test accounts remain outstanding. They must verify positive and negative access, ownership, account switching, chat membership, and offer RPC behaviour.
