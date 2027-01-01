@@ -46,6 +46,9 @@ Do not use real customer accounts or production customer data for this test.
 - [ ] Confirm account deletion requires the explicit checkbox and the UI does not imply immediate deletion.
 - [ ] Confirm another account cannot read the request history.
 
+- [ ] As Client A, enter an unsaved safety-request draft, then switch to Tradesperson B without restarting the browser; confirm the draft text, request type, deletion checkbox and old validation message are cleared.
+- [ ] Switch back to Client A and confirm no draft from Tradesperson B is present.
+
 ## Mobile and release checks
 
 - [ ] Repeat sign-in, job application and chat checks on a mobile viewport/device.
