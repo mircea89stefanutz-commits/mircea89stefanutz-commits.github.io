@@ -87,6 +87,8 @@ jobs:
           assert.match(safety,/safetySubmit\.disabled=true;let uid;try\{/);
           assert.match(safety,/if\(currentUser\?\.id!==uid\)return;if\(error\)throw error;/);
           assert.match(safety,/finally\{safetySubmit\.disabled=false\}/);
+          assert.match(h,/<option value="privacy_request">Make a privacy request<\/option>/,'privacy request option exposed in safety form');
+          assert.match(safety,/const kind=safetyKind\.value,details=/,'selected safety request type is submitted');
           assert.match(refresh,/currentUser=error\?null:/);
           assert.ok(h.indexOf('<script src="./supabase-config.js"></script>')<h.indexOf('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>'),'Supabase config loads before client');
           assert.match(h,/createClient\(window\.ZIDAVO_SUPABASE_CONFIG\.url,window\.ZIDAVO_SUPABASE_CONFIG\.publishableKey/,'client uses environment config');
