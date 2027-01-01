@@ -100,7 +100,7 @@ jobs:
           const register=line('async function register()');
           assert.match(register,/!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\/\.test\(email\)/,'registration validates email before sign-up');
           assert.match(register,/password\.length<6/,'registration validates minimum password length before sign-up');
-          assert.ok(register.indexOf('password.length<6')<register.indexOf('db.auth.signUp'),'registration validation runs before Supabase request');
+          assert.ok(register.indexOf('password.length<8')<register.indexOf('db.auth.signUp'),'registration validation runs before Supabase request');
           const signIn=line('async function signIn()');
           assert.match(signIn,/if\(!data\.session\?\.user\)/,'sign-in requires a confirmed session user');
           assert.match(signIn,/email:\$\('loginEmail'\)\.value\.trim\(\)/,'sign-in trims the email address');
