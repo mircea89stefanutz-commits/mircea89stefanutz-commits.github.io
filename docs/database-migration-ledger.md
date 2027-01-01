@@ -115,3 +115,19 @@ Do not blindly rename migration versions or edit Supabase migration history to f
 - Enable leaked-password protection in Supabase Auth settings. In the Supabase Dashboard, open **Authentication → Providers → Email** (direct route: `/dashboard/project/<project-ref>/auth/providers?provider=Email`) and enable the leaked-password protection option under password security. Supabase documents this feature as available on the Pro plan and above. Verify the setting separately for staging and production; it is not a SQL migration and cannot be confirmed from database catalog queries.
 - Leave `pg_net` in place until its extension schema can be moved through a supported, dependency-reviewed process.
 - Run authenticated two-account RLS and RPC tests before release.
+
+## Authenticated safety-request access restoration (2027-01-01)
+
+A post-audit comparison found that production had the two RLS policies for safety-request submission and own-request reads, but lacked the corresponding table-level `INSERT` and `SELECT` grants to `authenticated`. The browser application directly inserts into and selects from `public.zidavo_safety_requests`, so this ACL mismatch could make the safety/privacy request form fail in production even though staging worked.
+
+Canonical SQL source:
+`supabase/migrations/20270101030000_restore_authenticated_safety_request_access.sql`
+
+The migration grants only `SELECT` and `INSERT` to `authenticated`. Existing RLS policies continue to restrict inserts to rows owned by `auth.uid()`, with an allowed request kind and 10–2000 trimmed characters, and reads to the caller's own rows. No `UPDATE` or `DELETE` grant was added, and service-role privileges were not changed.
+
+| Environment | Project ref | Recorded version | Migration name |
+|---|---|---:|---|
+| Staging | `wmcneaxwgdglpiwyaqso` | `20270101103114` | `restore_authenticated_safety_request_access` |
+| Production | `ecjssjrjhhykhkshmbyf` | `20270101103115` | `restore_authenticated_safety_request_access` |
+
+Post-migration privilege checks in both projects confirmed `authenticated` has `SELECT=true`, `INSERT=true`, `UPDATE=false`, and `DELETE=false` on the table. This confirms table-level permissions, not a full authenticated browser submission/read test; the dedicated staging E2E checks remain required.
