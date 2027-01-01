@@ -57,6 +57,17 @@ Do not use real customer accounts or production customer data for this test.
 - [ ] Confirm no console errors or failed critical network requests.
 - [ ] Record browser/device, build commit, tester, date and pass/fail notes.
 
+## Supabase dashboard security checks
+
+These settings are not database migrations. Verify each Supabase project separately in the Dashboard:
+
+- [ ] Production: enable leaked-password protection under Authentication → Providers → Email.
+- [ ] Staging: verify leaked-password protection is enabled under Authentication → Providers → Email.
+- [ ] Confirm the configured minimum password length and character requirements meet the launch policy.
+- [ ] Re-run the Supabase security advisor for both projects and record the result.
+
+Reference: [Supabase password security](https://supabase.com/docs/guides/auth/password-security).
+
 ## Exit criteria
 
 Do not merge or deploy if any isolation, ownership, offer, chat, or account-switch test fails. Record the exact failing step and fix it before repeating the full relevant section. Static GitHub Actions checks are not a substitute for this authenticated test.
