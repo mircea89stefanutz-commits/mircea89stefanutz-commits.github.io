@@ -45,7 +45,6 @@ Do not use real customer accounts or production customer data for this test.
 - [ ] Confirm short or overlong details are rejected.
 - [ ] Confirm account deletion requires the explicit checkbox and the UI does not imply immediate deletion.
 - [ ] Confirm another account cannot read the request history.
-
 - [ ] As Client A, enter an unsaved safety-request draft, then switch to Tradesperson B without restarting the browser; confirm the draft text, request type, deletion checkbox and old validation message are cleared.
 - [ ] Switch back to Client A and confirm no draft from Tradesperson B is present.
 
@@ -61,13 +60,16 @@ Do not use real customer accounts or production customer data for this test.
 
 These settings are not database migrations. Verify each Supabase project separately in the Dashboard:
 
-- [ ] Production: enable leaked-password protection under Authentication → Providers → Email.
-- [ ] Staging: verify leaked-password protection is enabled under Authentication → Providers → Email.
-- [ ] Confirm the configured minimum password length and character requirements meet the launch policy.
+- [ ] Staging: verify leaked-password protection is enabled under Authentication → Providers → Email, if supported by the project's plan.
+- [ ] Production: verify whether the current Supabase plan supports leaked-password protection. The current Production project returned a Dashboard error stating that HaveIBeenPwned.org leaked-password protection is available on Pro plans and above. Do not mark this control as enabled unless Supabase confirms it was saved.
+- [ ] If the current plan does not support this control, record it as an outstanding security limitation. The release owner must explicitly decide whether to upgrade the plan or accept the documented residual risk before launch; do not silently waive the check.
+- [ ] Confirm the configured minimum password length and character requirements meet the launch policy. Supabase recommends a minimum of 8 characters; confirm the chosen policy rather than assuming the default is sufficient.
 - [ ] Re-run the Supabase security advisor for both projects and record the result.
+- [ ] Review the three authenticated-callable SECURITY DEFINER RPC warnings against their authorization checks and authenticated application call paths. Do not revoke EXECUTE or change them to SECURITY INVOKER without regression tests.
+- [ ] Review the Production pg_net-in-public warning separately; do not move the extension without checking its dependencies.
 
 Reference: [Supabase password security](https://supabase.com/docs/guides/auth/password-security).
 
 ## Exit criteria
 
-Do not merge or deploy if any isolation, ownership, offer, chat, or account-switch test fails. Record the exact failing step and fix it before repeating the full relevant section. Static GitHub Actions checks are not a substitute for this authenticated test.
+Do not merge or deploy if any isolation, ownership, offer, chat, or account-switch test fails. Record the exact failing step and fix it before repeating the full relevant section. Static GitHub Actions checks are not a substitute for this authenticated test. Any unsupported security control must be documented and explicitly accepted by the release owner; it must never be reported as enabled.
