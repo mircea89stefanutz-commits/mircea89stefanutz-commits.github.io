@@ -1,6 +1,6 @@
 # ZIDAVO authenticated release smoke test
 
-Run this checklist against staging before approving the launch PR. Use two dedicated test accounts and test data only:
+Run this checklist against staging before approving the launch PR. Use two dedicated test accounts and test data only. Before entering any test data, verify the app is actually connected to the staging Supabase project (`wmcneaxwgdglpiwyaqso`), not Production (`ecjssjrjhhykhkshmbyf`). The repository configuration has a Production fallback; a staging test requires an explicit staging configuration to be injected by the staging host. If you cannot verify the active project, stop and do not submit test data.
 
 - **Client A** creates a job.
 - **Tradesperson B** applies to that job.
