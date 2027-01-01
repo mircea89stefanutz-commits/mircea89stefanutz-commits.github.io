@@ -80,6 +80,16 @@ This snapshot is a factual record of the remote migration tables, not a claim th
 - Production Auth still reports leaked-password protection disabled.
 - Production reports `pg_net` installed in `public`.
 
+## Follow-up security audit (2027-01-01)
+
+- Rechecked the three authenticated RPCs: `respond_to_offer`, `zidavo_mark_messages_read`, and `zidavo_start_chat`. Each is owned by `postgres`, is `SECURITY DEFINER`, pins `search_path` to the empty string, and is executable by `authenticated`. Their existing caller/ownership checks remain essential; do not revoke access or change execution mode without replacing the application contract and testing it.
+- The notification trigger actually attached to `job_applications` is `buildconnect_offer_notification_trigger`, calling `buildconnect_offer_notification()`. The similarly named legacy functions `notify_applicant`, `notify_job_owner`, and `notify_new_offer` have no user triggers attached in either environment. They were not changed or dropped.
+- The three authenticated RPCs are distinct from the notification trigger functions. The Supabase linter warnings are about the intended authenticated RPCs, not the trigger-only notification function.
+- The application-owned routine scan found no calls to `net.http_get`, `net.http_post`, `net.http_delete`, or other `pg_net` APIs. The extension's own grant-management routines and `net` functions account for the inspected references.
+- The `public` and `net` schemas deny `CREATE` to `anon`, `authenticated`, and `PUBLIC` in production.
+- The extension catalog reports 28 extension-owned catalog dependencies for `pg_net`. This is not evidence that moving the extension is safe; do not run `ALTER EXTENSION ... SET SCHEMA` without a supported Supabase migration path and a dependency/operational review.
+- The production linter still reports seven FK indexes as unused immediately after creation. This is expected on very small/quiet tables and is not a reason to remove indexes that provide FK leading-column coverage.
+
 ## Important limitations
 
 Authenticated end-to-end tests using dedicated client and tradesperson test accounts remain outstanding. They must verify positive and negative access, ownership, account switching, chat membership, and offer RPC behaviour.
@@ -91,5 +101,5 @@ Do not blindly rename migration versions or edit Supabase migration history to f
 - Reconstruct and reconcile the complete migration history for both environments before adopting a CLI migration workflow.
 - Review the three callable `SECURITY DEFINER` RPCs and preserve their intended authenticated use while validating ownership checks.
 - Enable leaked-password protection in Supabase Auth settings.
-- Review whether `pg_net` can be moved out of the `public` schema safely.
+- Leave `pg_net` in place until its extension schema can be moved through a supported, dependency-reviewed process.
 - Run authenticated two-account RLS and RPC tests before release.
