@@ -100,6 +100,6 @@ Do not blindly rename migration versions or edit Supabase migration history to f
 
 - Reconstruct and reconcile the complete migration history for both environments before adopting a CLI migration workflow.
 - Review the three callable `SECURITY DEFINER` RPCs and preserve their intended authenticated use while validating ownership checks.
-- Enable leaked-password protection in Supabase Auth settings.
+- Enable leaked-password protection in Supabase Auth settings. In the Supabase Dashboard, open **Authentication → Providers → Email** (direct route: `/dashboard/project/<project-ref>/auth/providers?provider=Email`) and enable the leaked-password protection option under password security. Supabase documents this feature as available on the Pro plan and above. Verify the setting separately for staging and production; it is not a SQL migration and cannot be confirmed from database catalog queries.
 - Leave `pg_net` in place until its extension schema can be moved through a supported, dependency-reviewed process.
 - Run authenticated two-account RLS and RPC tests before release.
