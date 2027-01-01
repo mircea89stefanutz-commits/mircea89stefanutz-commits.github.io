@@ -47,7 +47,7 @@ async function loadSafetyHistory(userId,force=false){
   if(!data.length){note.textContent='No requests found.';return;}
   note.textContent='Showing your latest requests.';
   const labels={pending:'Pending',in_review:'In review',completed:'Completed',declined:'Declined'};
-  for(const item of data){const li=document.createElement('li');li.textContent=(item.kind==='account_deletion'?'Account deletion':item.kind==='report'?'Report':'Privacy request')+' — '+(labels[item.status]||'Unknown')+' — '+new Date(item.created_at).toLocaleDateString();list.appendChild(li);}
+  for(const item of data){const li=document.createElement('li');li.textContent=({account_deletion:'Account deletion',report:'Report',privacy_request:'Privacy request'}[item.kind]||'Other request')+' — '+(labels[item.status]||'Status unavailable')+' — '+new Date(item.created_at).toLocaleDateString();list.appendChild(li);}
  }catch(e){if(version===safetyHistoryVersion)note.textContent='Request status is temporarily unavailable. Please try again.';}
 }
 $('safetyRefresh').addEventListener('click',()=>loadSafetyHistory(currentUser?.id,true));
