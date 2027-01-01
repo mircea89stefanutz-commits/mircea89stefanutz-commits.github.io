@@ -37,7 +37,17 @@ jobs:
             echo "Android Digital Asset Links: unreachable"
           fi
           curl --fail --silent --show-error --location --max-time 20 "$base/manifest.webmanifest" -o "$tmp/manifest.json"
-          curl --fail --silent --show-error --location --max-time 20 "$base/service-worker.js" -o "$tmp/sw.js"
+          curl --fail --silent --show-error --location --max-time 20 "$base/service-worker.js" -o "$tmp/service-worker.js"
+          curl --fail --silent --show-error --location --max-time 20 "$base/supabase-config.js" -o "$tmp/supabase-config.js"
+          grep -q 'supabase-config.js' "$tmp/index.html"
+          node - "$tmp/supabase-config.js" <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const window={};
+          vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),{window});
+          assert.match(window.ZIDAVO_SUPABASE_CONFIG.url,/^https:\/\/[a-z0-9-]+\.supabase\.co$/);
+          assert.match(window.ZIDAVO_SUPABASE_CONFIG.publishableKey,/^sb_publishable_/);
+          console.log('Published Supabase public configuration verified (key not displayed).');
+          NODE
           curl --fail --silent --show-error --location --max-time 20 "$base/icon-192.png" -o "$tmp/icon-192.png"
           curl --fail --silent --show-error --location --max-time 20 "$base/icon-512.png" -o "$tmp/icon-512.png"
           curl --fail --silent --show-error --location --max-time 20 "$base/icon-maskable-512.png" -o "$tmp/maskable.png"
@@ -63,7 +73,7 @@ jobs:
           apple=(root/'apple-touch-icon.png').read_bytes()
           assert apple[:8]==bytes.fromhex('89504e470d0a1a0a'), 'Invalid Apple PNG signature'
           assert struct.unpack('>II',apple[16:24])==(180,180)
-          sw=(root/'sw.js').read_text()
+          sw=(root/'service-worker.js').read_text()
           assert 'addEventListener' in sw and 'fetch' in sw
           for asset in ('offline.html','install.js','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png'):
               assert asset in sw, asset

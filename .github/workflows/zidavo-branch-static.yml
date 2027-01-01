@@ -1,0 +1,140 @@
+name: ZIDAVO branch static checks
+on:
+  pull_request:
+  push:
+    branches: [fix/mobile-smoke-test-path]
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check inline and standalone JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm');
+          const html=fs.readFileSync('index.html','utf8');
+          const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>! /\bsrc\s*=/.test(m[1]) && m[2].trim());
+          if(scripts.length!==4) throw Error('Unexpected inline script count: '+scripts.length);
+          scripts.forEach((m,i)=>new vm.Script(m[2],{filename:'index-inline-'+i+'.js'}));
+          for(const f of ['install.js','service-worker.js','supabase-config.js']) new vm.Script(fs.readFileSync(f,'utf8'),{filename:f});
+          console.log('Syntax OK: '+scripts.length+' inline and 3 standalone scripts');
+          NODE
+      - name: Test Supabase configuration fallback and injection
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const source=fs.readFileSync('supabase-config.js','utf8');
+          const run=(initial)=>{const window={...(initial||{})};vm.runInNewContext(source,{window});return window.ZIDAVO_SUPABASE_CONFIG};
+          const production=run();
+          assert.equal(production.url,'https://ecjssjrjhhykhkshmbyf.supabase.co');
+          assert.match(production.publishableKey,/^sb_publishable_/);
+          assert.ok(Object.isFrozen(production),'fallback config is immutable');
+          const staging=run({ZIDAVO_SUPABASE_CONFIG:{url:'https://wmcneaxwgdglpiwyaqso.supabase.co',publishableKey:'sb_publishable_staging-test'}});
+          assert.equal(staging.url,'https://wmcneaxwgdglpiwyaqso.supabase.co');
+          assert.equal(staging.publishableKey,'sb_publishable_staging-test');
+          for(const invalid of [
+            {url:'http://wmcneaxwgdglpiwyaqso.supabase.co',publishableKey:'sb_publishable_test'},
+            {url:'https://example.com',publishableKey:'sb_publishable_test'},
+            {url:'https://wmcneaxwgdglpiwyaqso.supabase.co',publishableKey:'service_role_secret'}
+          ]) assert.throws(()=>run({ZIDAVO_SUPABASE_CONFIG:invalid}),/Invalid ZIDAVO Supabase public configuration/);
+          console.log('Supabase config fallback, staging injection, immutability and invalid-input rejection OK');
+          NODE
+
+      - name: Check manifest and referenced local assets
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          root=pathlib.Path('.')
+          m=json.loads((root/'manifest.webmanifest').read_text())
+          assert m['name']=='ZIDAVO'
+          assert m['display']=='standalone'
+          for icon in m['icons']:
+              p=root/icon['src'].removeprefix('./')
+              assert p.is_file(), p
+              data=p.read_bytes()
+              if icon['type']=='image/png':
+                  assert data.startswith(bytes.fromhex('89504e470d0a1a0a')), p
+              elif icon['type']=='image/svg+xml':
+                  import xml.etree.ElementTree as ET
+                  assert ET.fromstring(data).tag=='{http://www.w3.org/2000/svg}svg', p
+              else:
+                  raise AssertionError('Unsupported icon type: '+icon['type'])
+          for name in ('offline.html','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','supabase-config.js'):
+              assert (root/name).is_file(), name
+          print('Manifest and local assets OK')
+          PY
+
+      - name: Check critical handler safeguards
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'), assert=require('node:assert/strict');
+          const h=fs.readFileSync('index.html','utf8');
+          const line=(prefix)=>{const matches=h.split('\n').filter(s=>s.startsWith(prefix));assert.equal(matches.length,1,prefix);return matches[0]};
+          const post=line("$('postForm').onsubmit=");
+          const offer=line("$('offerForm').onsubmit=");
+          const safety=line("safetySubmit.addEventListener('click'");
+          const refresh=line("async function refreshUser()");
+          for(const [name,s] of [['post',post],['offer',offer]]){
+            assert.match(s,/if\(b\.disabled\)return;b\.disabled=true;try\{/ ,name+' lock before await');
+            assert.match(s,/finally\{b\.disabled=false\}/,name+' unlock');
+          }
+          assert.match(offer,/currentUser\?\.id!==uid\|\|selectedJob\?\.id!==job\.id/);
+          assert.match(safety,/safetySubmit\.disabled=true;let uid;try\{/);
+          assert.match(safety,/if\(currentUser\?\.id!==uid\)return;if\(error\)throw error;/);
+          assert.match(safety,/finally\{safetySubmit\.disabled=false\}/);
+          assert.match(h,/<option value="privacy_request">Make a privacy request<\/option>/,'privacy request option exposed in safety form');
+          assert.match(safety,/const kind=safetyKind\.value,details=/,'selected safety request type is submitted');
+          assert.match(h,/<textarea id="safetyDetails" minlength="10" maxlength="2000" required/,'safety details have browser length constraints');
+          assert.match(safety,/Array\.from\(details\)\.length<10\|\|details\.length>2000/,'safety details are validated before submission');
+          assert.match(safety,/kind==='account_deletion'&&!safetyConfirm\.checked/,'account deletion requires explicit confirmation');
+          assert.match(safety,/safetyConfirm\.checked=false/,'deletion confirmation is reset after use');
+          const authUi=line('function authUI()');
+          assert.match(authUi,/if\(safetyFormOwner!==uid\)/,'safety draft reset is tied to account identity');
+          for(const token of ["$('safetyDetails').value=''","$('safetyKind').value='report'","$('deletionConfirm').checked=false","$('deletionConfirmWrap').hidden=true","msg('safetyMessage','')"]) assert.ok(authUi.includes(token),'account switch clears safety form state '+token);
+          const history=line('async function loadSafetyHistory(');
+          assert.match(h,/\{account_deletion:'Account deletion',report:'Report',privacy_request:'Privacy request'\}\[item\.kind\]\|\|'Other request'/,'unknown safety request kinds are not mislabeled as privacy requests');
+          assert.match(h,/labels\[item\.status\]\|\|'Status unavailable'/,'unknown safety statuses are explicit');
+          assert.match(refresh,/currentUser=error\?null:/);
+          const register=line('async function register()');
+          assert.match(register,/!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\/\.test\(email\)/,'registration validates email before sign-up');
+          assert.match(register,/password\.length<8/,'registration validates minimum password length before sign-up');
+          assert.ok(register.indexOf('password.length<8')<register.indexOf('db.auth.signUp'),'registration validation runs before Supabase request');
+          const signIn=line('async function signIn()');
+          assert.match(signIn,/if\(!data\.session\?\.user\)/,'sign-in requires a confirmed session user');
+          assert.match(signIn,/email:\$\('loginEmail'\)\.value\.trim\(\)/,'sign-in trims the email address');
+          const reset=line('async function savePassword()');
+          assert.match(reset,/p\.length<8\|\|p!==\$\('confirmPassword'\)\.value/,'password reset enforces minimum length and confirmation');
+          assert.ok(h.indexOf('<script src="./supabase-config.js"></script>')<h.indexOf('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>'),'Supabase config loads before client');
+          assert.match(h,/createClient\(window\.ZIDAVO_SUPABASE_CONFIG\.url,window\.ZIDAVO_SUPABASE_CONFIG\.publishableKey/,'client uses environment config');
+          const auth=h.split('\n').find(s=>s.startsWith("db.auth.onAuthStateChange((event,session)=>{")&&s.includes("const accountChanged="));assert.ok(auth,"account-change callback");
+          assert.match(auth,/mineEpoch\+\+;applicationsEpoch\+\+/);
+          assert.match(auth,/\$\('mineList'\)\.replaceChildren\(\);\$\('applicationList'\)\.replaceChildren\(\)/);
+          assert.match(auth,/setTimeout\(\(\)=>\{if\(currentUser\?\.id!==nextUser\.id\)return;/);
+          const mine=line("async function loadMine()");
+          assert.match(mine,/if\(epoch!==mineEpoch\|\|currentUser\?\.id!==uid\)return;/);
+          const applications=line("async function loadApplications()");
+          assert.equal((applications.match(/if\(epoch!==applicationsEpoch\|\|currentUser\?\.id!==uid\)return;/g)||[]).length,2);
+          const chat=h.slice(h.indexOf('async function refreshChat(){'),h.indexOf("$('chatForm').onsubmit="));
+          assert.ok(chat.includes('epoch=++chatRefreshEpoch'),'chat refresh generation');
+          assert.equal((chat.match(/epoch!==chatRefreshEpoch/g)||[]).length,2,'chat stale response guards');
+          for(const token of ["$('offerBadge').textContent='';","$('offerBadge').style.display='none';","$('chatBadge').textContent='';","openOffers.clear();"]) assert.ok(auth.includes(token),'account badge reset '+token);
+          const offersCheck=line('async function checkOffers()');
+          assert.ok(offersCheck.includes('if(checking===user)return;checking=user;'),'per-account offer polling');
+          assert.ok(offersCheck.includes('finally{if(checking===user)checking=false}'),'owner-only polling unlock');
+          assert.ok(offersCheck.includes('if(currentUser?.id!==user)return;'),'stale offer badge guard');
+          const chatAccount=h.slice(h.indexOf('let chatAccountId=null;'),h.indexOf('chatTimer=setInterval'));
+          assert.ok(chatAccount.includes('if(chatAccountId===nextId)return;'),'same-account chat preservation');
+          for(const token of ['chatEpoch++;chatRefreshEpoch++;',"$('chatThreads').replaceChildren();","$('chatHistory').replaceChildren();","$('chatInput').value='';","$('chatTitle').textContent='';","$('chatPanel').hidden=true;","if(currentUser?.id===nextId"]) assert.ok(chatAccount.includes(token),'chat account isolation '+token);
+          const send=h.slice(h.indexOf("$('chatForm').onsubmit="),h.indexOf('let chatAccountId=null;'));
+          assert.ok(send.indexOf('if(currentUser?.id!==uid||activeChat!==id)return;')>=0,'stale send response guard');
+          assert.ok(send.indexOf('if(currentUser?.id!==uid||activeChat!==id)return;')<send.indexOf('if(error)return chatState'),'guard before send error');
+          assert.match(send,/Message sent, but the email notification could not be delivered/,'visible email delivery failure');
+          const scopedEmailFailures=send.match(/if\(currentUser\?\.id===uid&&activeChat===id\)chatState\('Message sent, but the email notification could not be delivered\. Open Messages to read it\.',true\);/g)||[];
+          assert.equal(scopedEmailFailures.length,2,'both email failure paths scoped to active account and chat');
+          console.log('Critical source safeguards present (not browser or database tests)');
+          NODE
