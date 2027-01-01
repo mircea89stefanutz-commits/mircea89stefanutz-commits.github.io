@@ -1,0 +1,59 @@
+# ZIDAVO authenticated release smoke test
+
+Run this checklist against staging before approving the launch PR. Use two dedicated test accounts and test data only:
+
+- **Client A** creates a job.
+- **Tradesperson B** applies to that job.
+- Keep a separate unrelated account available to verify isolation.
+
+Do not use real customer accounts or production customer data for this test.
+
+## Authentication and account isolation
+
+- [ ] Register or sign in as Client A; confirm the session and profile load.
+- [ ] Sign out, then sign in as Tradesperson B; confirm Client A's profile, notifications, applications and chat state are not displayed.
+- [ ] Sign out and sign in as an unrelated account; confirm neither A nor B private records are exposed.
+- [ ] Refresh the page while signed in and confirm the correct account is restored.
+- [ ] Switch accounts without a full browser restart; confirm old badges, lists, chat threads and pending UI state are cleared.
+
+## Jobs and applications
+
+- [ ] Client A creates a job and can see it in their own jobs list.
+- [ ] Tradesperson B can see the public job and submit one application.
+- [ ] Tradesperson B can see their own application.
+- [ ] Client A can see the application to their job.
+- [ ] A third account cannot see either user's private application records.
+- [ ] Tradesperson B cannot apply to their own job.
+- [ ] Duplicate submission is prevented while a request is in progress.
+- [ ] Client A can accept or reject a pending offer once; a second response is rejected.
+- [ ] Tradesperson B cannot accept or reject their own application.
+
+## Chat
+
+- [ ] Client A can start a chat only with an applicant for Client A's job.
+- [ ] Tradesperson B can open the matching conversation.
+- [ ] Both participants can send and read messages.
+- [ ] A third account cannot read the conversation or messages, nor send messages into it.
+- [ ] A non-participant cannot mark another user's messages as read.
+- [ ] Switch accounts while chat is open; confirm the previous conversation is cleared.
+- [ ] Simulate a slow refresh/send response and confirm stale results do not overwrite the current account or conversation.
+
+## Safety and privacy requests
+
+- [ ] Submit a valid report and confirm it appears only in the submitter's own request history.
+- [ ] Submit a privacy request and confirm it appears only in the submitter's own history.
+- [ ] Confirm short or overlong details are rejected.
+- [ ] Confirm account deletion requires the explicit checkbox and the UI does not imply immediate deletion.
+- [ ] Confirm another account cannot read the request history.
+
+## Mobile and release checks
+
+- [ ] Repeat sign-in, job application and chat checks on a mobile viewport/device.
+- [ ] Verify navigation, keyboard behaviour, form validation and loading/error states.
+- [ ] Verify offline fallback and recovery after connectivity returns.
+- [ ] Confirm no console errors or failed critical network requests.
+- [ ] Record browser/device, build commit, tester, date and pass/fail notes.
+
+## Exit criteria
+
+Do not merge or deploy if any isolation, ownership, offer, chat, or account-switch test fails. Record the exact failing step and fix it before repeating the full relevant section. Static GitHub Actions checks are not a substitute for this authenticated test.
