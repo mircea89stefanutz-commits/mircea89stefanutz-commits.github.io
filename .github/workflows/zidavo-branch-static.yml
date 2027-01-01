@@ -93,6 +93,9 @@ jobs:
           assert.match(safety,/Array\.from\(details\)\.length<10\|\|details\.length>2000/,'safety details are validated before submission');
           assert.match(safety,/kind==='account_deletion'&&!safetyConfirm\.checked/,'account deletion requires explicit confirmation');
           assert.match(safety,/safetyConfirm\.checked=false/,'deletion confirmation is reset after use');
+          const authUi=line('function authUI()');
+          assert.match(authUi,/if\\(safetyFormOwner!==uid\\)/,'safety draft reset is tied to account identity');
+          for(const token of ["$('safetyDetails').value=''","$('safetyKind').value='report'","$('deletionConfirm').checked=false","$('deletionConfirmWrap').hidden=true","msg('safetyMessage','')"]) assert.ok(authUi.includes(token),'account switch clears safety form state '+token);
           const history=line('async function loadSafetyHistory(');
           assert.match(h,/\{account_deletion:'Account deletion',report:'Report',privacy_request:'Privacy request'\}\[item\.kind\]\|\|'Other request'/,'unknown safety request kinds are not mislabeled as privacy requests');
           assert.match(h,/labels\[item\.status\]\|\|'Status unavailable'/,'unknown safety statuses are explicit');
