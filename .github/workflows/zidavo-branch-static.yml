@@ -89,6 +89,10 @@ jobs:
           assert.match(safety,/finally\{safetySubmit\.disabled=false\}/);
           assert.match(h,/<option value="privacy_request">Make a privacy request<\/option>/,'privacy request option exposed in safety form');
           assert.match(safety,/const kind=safetyKind\.value,details=/,'selected safety request type is submitted');
+          assert.match(h,/<textarea id="safetyDetails" minlength="10" maxlength="2000" required/,'safety details have browser length constraints');
+          assert.match(safety,/Array\.from\(details\)\.length<10\|\|details\.length>2000/,'safety details are validated before submission');
+          assert.match(safety,/kind==='account_deletion'&&!safetyConfirm\.checked/,'account deletion requires explicit confirmation');
+          assert.match(safety,/safetyConfirm\.checked=false/,'deletion confirmation is reset after use');
           assert.match(refresh,/currentUser=error\?null:/);
           assert.ok(h.indexOf('<script src="./supabase-config.js"></script>')<h.indexOf('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>'),'Supabase config loads before client');
           assert.match(h,/createClient\(window\.ZIDAVO_SUPABASE_CONFIG\.url,window\.ZIDAVO_SUPABASE_CONFIG\.publishableKey/,'client uses environment config');
